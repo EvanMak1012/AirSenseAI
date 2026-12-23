@@ -1,3 +1,4 @@
 .pio/
 src/secrets.h
 dashboard/secrets.ps1
+dashboard/live.json

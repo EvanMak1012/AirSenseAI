@@ -3,6 +3,8 @@ name: pages
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -22,6 +24,76 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Publish the latest classroom reading
+        env:
+          THINGSPEAK_KEY: ${{ secrets.THINGSPEAK_KEY }}
+        run: |
+          node <<'EOF'
+          const fs = require("fs");
+          const key = process.env.THINGSPEAK_KEY || "";
+          function num(value) {
+            if (value === null || value === undefined || value === "") return null;
+            const n = Number(value);
+            return Number.isFinite(n) ? n : null;
+          }
+          function lamp(d) {
+            const over = (d.air && (d.tvoc > 600 || d.hcho > 100 || d.co2 > 1000)) || (d.pmok && d.pm25 > 35);
+            if (over) return "RED";
+            const warn = (d.air && (d.tvoc > 420 || d.hcho > 70 || d.co2 > 700)) || (d.pmok && d.pm25 > 24);
+            if (!d.air || !d.pmok || warn) return "YELLOW";
+            return "GREEN";
+          }
+          async function main() {
+            if (!key) {
+              console.log("ThingSpeak key missing");
+              return;
+            }
+            const url = "https://api.thingspeak.com/channels/3574694/feeds/last.json?api_key=" + encodeURIComponent(key);
+            const res = await fetch(url);
+            if (!res.ok) {
+              console.log("ThingSpeak read failed " + res.status);
+              return;
+            }
+            const feed = await res.json();
+            const light = num(feed.field1);
+            const tvoc = num(feed.field2);
+            const hcho = num(feed.field3);
+            const co2 = num(feed.field4);
+            const pm1 = num(feed.field5);
+            const pm25 = num(feed.field6);
+            const pm10 = num(feed.field7);
+            const temp = num(feed.field8);
+            const live = {
+              light: light === null ? 0 : light,
+              tvoc: tvoc === null ? 0 : tvoc,
+              hcho: hcho === null ? 0 : hcho,
+              co2: co2 === null ? 0 : co2,
+              pm1: pm1 === null ? 0 : pm1,
+              pm25: pm25 === null ? 0 : pm25,
+              pm10: pm10 === null ? 0 : pm10,
+              air: tvoc !== null && hcho !== null && co2 !== null ? 1 : 0,
+              pmok: pm25 !== null ? 1 : 0,
+              temp: temp,
+              hum: null,
+              dht: temp === null ? 0 : 1,
+              sats: 0,
+              fix: 0,
+              lat: null,
+              lng: null,
+              rssi: "--",
+              ip: "ThingSpeak",
+              ssid: "ThingSpeak",
+              updated: feed.created_at
+            };
+            live.lamp = lamp(live);
+            fs.writeFileSync("dashboard/live.json", JSON.stringify(live));
+            console.log("Wrote live.json from " + feed.created_at);
+          }
+          main().catch((err) => {
+            console.log("ThingSpeak publish failed");
+            process.exitCode = 0;
+          });
+          EOF
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

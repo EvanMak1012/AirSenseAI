@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <SPI.h>
 #include <WiFi.h>
+#include <esp_wifi.h>
 #include <HTTPClient.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_ILI9341.h>
@@ -360,19 +361,31 @@ static const uint8_t OFFLINE_LABEL[] PROGMEM = {
     0x01, 0x80, 0x11, 0xFF, 0xC6, 0x30, 0x20,
 };
 
+static bool joinWifi(uint32_t timeoutMs) {
+  WiFi.persistent(false);
+  WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);
+  WiFi.setAutoReconnect(true);
+  esp_wifi_set_protocol(WIFI_IF_STA, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G);
+  if (WiFi.status() == WL_CONNECTED) return true;
+  WiFi.disconnect(false);
+  delay(80);
+  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  uint32_t start = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - start < timeoutMs) delay(200);
+  return WiFi.status() == WL_CONNECTED;
+}
+
 static void connectWifi() {
   tft.setTextSize(2);
   tft.setTextColor(ILI9341_WHITE);
   tft.setCursor(16, 150);
   tft.print("WiFi connecting...");
-  WiFi.mode(WIFI_STA);
-  WiFi.setSleep(false);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
-  uint32_t start = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - start < 12000) delay(200);
+  bool ok = joinWifi(20000);
+  if (!ok) ok = joinWifi(20000);
   tft.fillRect(0, 140, tft.width(), 40, ILI9341_BLACK);
   tft.setCursor(16, 150);
-  if (WiFi.status() == WL_CONNECTED) {
+  if (ok) {
     tft.print("WiFi OK");
     Serial.print("WiFi ");
     Serial.println(WiFi.localIP());
@@ -419,9 +432,10 @@ static void drawNet(int lamp) {
 static void uploadThingSpeak(int light) {
   if (WiFi.status() != WL_CONNECTED) {
     static uint32_t lastTry = 0;
-    if (millis() - lastTry > 10000) {
+    if (millis() - lastTry > 8000) {
       lastTry = millis();
-      WiFi.reconnect();
+      WiFi.disconnect(false);
+      WiFi.begin(WIFI_SSID, WIFI_PASS);
     }
     return;
   }
@@ -451,8 +465,8 @@ static void uploadThingSpeak(int light) {
 
   WiFiClient client;
   HTTPClient http;
-  http.setConnectTimeout(800);
-  http.setTimeout(800);
+  http.setConnectTimeout(2500);
+  http.setTimeout(2500);
   if (http.begin(client, url)) {
     http.GET();
     http.end();
