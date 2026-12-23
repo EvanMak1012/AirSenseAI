@@ -46,16 +46,17 @@
     flex: none;
   }
   .brand {
-    width: 48px;
-    height: 48px;
-    border-radius: 16px;
-    background: linear-gradient(180deg, #6d5cff, #4c3ed4);
-    color: white;
+    width: 76px;
+    height: 76px;
     display: grid;
     place-items: center;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-    margin-bottom: 16px;
+    margin: 2px 0 12px;
+  }
+  .brand img {
+    width: 74px;
+    height: 74px;
+    object-fit: contain;
+    display: block;
   }
   nav { width: 100%; display: flex; flex-direction: column; gap: 4px; }
   nav a {
@@ -298,7 +299,7 @@
 <body>
 <div class="shell">
   <aside>
-    <div class="brand">IOT</div>
+    <div class="brand"><img src="logo.png" alt="AirSenseAI" /></div>
     <nav>
       <a class="active" href="#dashboard" data-view="dashboard">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>

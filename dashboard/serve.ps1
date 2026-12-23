@@ -1,4 +1,4 @@
-﻿$ip = "192.168.50.86"
+$ip = "192.168.50.86"
 $script:lastLive = ""
 $script:lastLiveAt = [datetime]::MinValue
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -558,6 +558,9 @@ while ($listener.IsListening) {
       Publish-DeviceIp $ip
       Read-Body $ctx.Request | Out-Null
       Write-TipState $ctx
+    } elseif ($path -eq "/logo.png") {
+      $file = Join-Path $root "logo.png"
+      Write-Bytes $ctx 200 "image/png" ([System.IO.File]::ReadAllBytes($file))
     } else {
       $file = Join-Path $root "index.html"
       $ctx.Response.Headers.Add("Cache-Control", "no-cache")
