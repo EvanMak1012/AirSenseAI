@@ -1588,8 +1588,8 @@ function render(d, reuse) {
   gnss.textContent = d.fix ? tr("gnss_fix", { pos: d.lat.toFixed(4) + ", " + d.lng.toFixed(4), sats: d.sats }) : tr("gnss_nofix", { sats: d.sats });
   document.getElementById("gnssBig").textContent = d.fix ? `${d.lat.toFixed(5)}, ${d.lng.toFixed(5)}` : tr("gnss_sats", { sats: d.sats });
   document.getElementById("gnssDetail").textContent = d.fix ? tr("gnss_locked", { sats: d.sats }) : tr("gnss_sky");
-  document.getElementById("devSsid").textContent = d.ssid || "--";
-  document.getElementById("devDetail").textContent = `${d.ip || "--"} · RSSI ${d.rssi} dBm`;
+  document.getElementById("devSsid").textContent = "AirSense";
+  document.getElementById("devDetail").textContent = `RSSI ${d.rssi} dBm`;
   const alarmItems = [];
   if (d.air && d.tvoc > 600) alarmItems.push(tr("alarm_tvoc", { v: d.tvoc }));
   if (d.air && d.hcho > 100) alarmItems.push(tr("alarm_hcho", { v: d.hcho }));
@@ -1623,7 +1623,7 @@ function render(d, reuse) {
   }
   drawCharts();
   document.getElementById("raw").textContent = JSON.stringify(d, null, 2);
-  document.getElementById("link").textContent = `${d.ssid} · ${d.ip}`;
+  document.getElementById("link").textContent = tr("live");
   document.getElementById("link").className = "link";
 }
 let misses = 0;
@@ -1640,19 +1640,47 @@ function cloudLamp(d) {
   if (!d.air || !d.pmok || warn) return "YELLOW";
   return "GREEN";
 }
+function fieldWhole(raw) {
+  if (raw === null || raw === undefined || raw === "") return null;
+  const text = String(raw);
+  const part = text.includes(".") ? text.slice(0, text.indexOf(".")) : text;
+  return numOrNull(part);
+}
+function fieldFrac(raw, width) {
+  const text = String(raw || "");
+  const dot = text.indexOf(".");
+  if (dot < 0) return "";
+  return text.slice(dot + 1).padEnd(width, "0");
+}
+function fracInt(text, start, len) {
+  if (!text || text.length < start + len) return null;
+  return numOrNull(text.slice(start, start + len));
+}
 function feedToLive(feed, freshOnly) {
-  const light = numOrNull(feed.field1);
-  const tvoc = numOrNull(feed.field2);
-  const hcho = numOrNull(feed.field3);
-  const co2 = numOrNull(feed.field4);
-  const pm1 = numOrNull(feed.field5);
-  const pm25 = numOrNull(feed.field6);
-  const pm10 = numOrNull(feed.field7);
-  const temp = numOrNull(feed.field8);
+  const light = fieldWhole(feed.field1);
+  const tvoc = fieldWhole(feed.field2);
+  const hcho = fieldWhole(feed.field3);
+  const co2 = fieldWhole(feed.field4);
   if (light === null && co2 === null) return null;
   const created = Date.parse(feed.created_at);
   if (!created) return null;
   if (freshOnly && Date.now() - created > 180000) return null;
+  const f1 = fieldFrac(feed.field1, 6);
+  const f2 = fieldFrac(feed.field2, 4);
+  const f3 = fieldFrac(feed.field3, 6);
+  const f4 = fieldFrac(feed.field4, 7);
+  const packed = Boolean(f1 && f2 && f3 && f4);
+  const pm1 = packed ? fracInt(f1, 0, 3) : null;
+  const pmok = packed ? fracInt(f1, 3, 1) : 0;
+  const rssiAbs = packed ? fracInt(f1, 4, 2) : null;
+  const pm25 = packed ? fracInt(f2, 0, 3) : null;
+  const airFlag = packed ? fracInt(f2, 3, 1) : (tvoc !== null && hcho !== null && co2 !== null ? 1 : 0);
+  const pm10 = packed ? fracInt(f3, 0, 3) : null;
+  const sats = packed ? fracInt(f3, 3, 2) : 0;
+  const fix = packed ? fracInt(f3, 5, 1) : 0;
+  const tempEnc = packed ? fracInt(f4, 0, 3) : null;
+  const humRaw = packed ? fracInt(f4, 3, 3) : null;
+  const dht = packed ? fracInt(f4, 6, 1) : 0;
   const live = {
     light: light === null ? 0 : light,
     tvoc: tvoc === null ? 0 : tvoc,
@@ -1661,18 +1689,19 @@ function feedToLive(feed, freshOnly) {
     pm1: pm1 === null ? 0 : pm1,
     pm25: pm25 === null ? 0 : pm25,
     pm10: pm10 === null ? 0 : pm10,
-    air: tvoc !== null && hcho !== null && co2 !== null ? 1 : 0,
-    pmok: pm25 !== null ? 1 : 0,
-    temp: temp,
-    hum: null,
-    dht: temp === null ? 0 : 1,
-    sats: 0,
-    fix: 0,
+    air: airFlag === 1 ? 1 : 0,
+    pmok: pmok === 1 ? 1 : 0,
+    temp: dht === 1 && tempEnc !== null ? tempEnc - 100 : null,
+    hum: dht === 1 ? humRaw : null,
+    dht: dht === 1 ? 1 : 0,
+    sats: sats === null ? 0 : sats,
+    fix: fix === 1 ? 1 : 0,
     lat: null,
     lng: null,
-    rssi: "--",
-    ip: "ThingSpeak",
-    ssid: "ThingSpeak"
+    rssi: rssiAbs ? -rssiAbs : "--",
+    ip: "AirSense",
+    ssid: "AirSense",
+    updated: feed.created_at
   };
   live.lamp = cloudLamp(live);
   return live;
@@ -1695,38 +1724,58 @@ async function readCloud(signal) {
   }
   return latest;
 }
+function readingFresh(data, maxAgeMs) {
+  if (!data || data.light === undefined) return false;
+  const created = Date.parse(data.updated);
+  return Boolean(created && Date.now() - created < maxAgeMs);
+}
+function seedSamples(rows) {
+  if (samples.length || !Array.isArray(rows)) return;
+  rows.forEach((row) => {
+    if (!row) return;
+    samples.push({ co2: row.co2 || 0, hcho: row.hcho || 0, light: row.light || 0 });
+  });
+  if (samples.length > 29) samples.splice(0, samples.length - 29);
+}
 async function poll() {
   if (pollBusy) return;
   pollBusy = true;
-  const ip = ipInput.value.trim();
   const localPage = location.protocol === "http:" && (location.hostname === "127.0.0.1" || location.hostname === "localhost");
-  const urls = localPage ? [`/api/live?ip=${encodeURIComponent(ip)}`, `http://${ip}/`] : [];
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 4000);
+  const timer = setTimeout(() => ctrl.abort(), 8000);
   try {
-    for (const url of urls) {
-      try {
-        const res = await fetch(url, { cache: "no-store", signal: ctrl.signal });
-        if (!res.ok) continue;
+    if (localPage) {
+      const res = await fetch("/api/live", { cache: "no-store", signal: ctrl.signal });
+      if (res.ok) {
         const data = await res.json();
-        if (data.light === undefined) continue;
-        localStorage.setItem("airsence-ip", ip);
-        misses = 0;
-        lastLive = data;
-        render(data);
-        return;
-      } catch (e) {}
-    }
-    if (!localPage) {
+        if (readingFresh(data, 3 * 60 * 1000)) {
+          if (!samples.length) {
+            try {
+              const hist = await fetch("/api/history", { cache: "no-store", signal: ctrl.signal });
+              if (hist.ok) {
+                const rows = await hist.json();
+                seedSamples(Array.isArray(rows) ? rows : [rows]);
+              }
+            } catch (e) {}
+          }
+          const same = lastLive && lastLive.updated && lastLive.updated === data.updated;
+          misses = 0;
+          lastLive = data;
+          render(data, same);
+          return;
+        }
+      }
+    } else {
       try {
         const published = await fetch("live.json", { cache: "no-store", signal: ctrl.signal });
         if (published.ok) {
           const data = await published.json();
-          const created = Date.parse(data.updated);
-          if (data.light !== undefined && created && Date.now() - created < 12 * 60 * 1000) {
+          if (readingFresh(data, 12 * 60 * 1000)) {
+            seedSamples(data.samples);
+            const same = lastLive && lastLive.updated && lastLive.updated === data.updated;
             misses = 0;
             lastLive = data;
-            render(data);
+            render(data, same);
             return;
           }
         }

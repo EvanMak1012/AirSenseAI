@@ -31,9 +31,22 @@ jobs:
           node <<'EOF'
           const fs = require("fs");
           const key = process.env.THINGSPEAK_KEY || "";
-          function num(value) {
-            if (value === null || value === undefined || value === "") return null;
-            const n = Number(value);
+          function whole(raw) {
+            if (raw === null || raw === undefined || raw === "") return null;
+            const text = String(raw);
+            const part = text.includes(".") ? text.slice(0, text.indexOf(".")) : text;
+            const n = Number(part);
+            return Number.isFinite(n) ? n : null;
+          }
+          function frac(raw, width) {
+            const text = String(raw || "");
+            const dot = text.indexOf(".");
+            if (dot < 0) return "";
+            return text.slice(dot + 1).padEnd(width, "0");
+          }
+          function sliceInt(text, start, len) {
+            if (!text || text.length < start + len) return null;
+            const n = Number(text.slice(start, start + len));
             return Number.isFinite(n) ? n : null;
           }
           function lamp(d) {
@@ -43,26 +56,28 @@ jobs:
             if (!d.air || !d.pmok || warn) return "YELLOW";
             return "GREEN";
           }
-          async function main() {
-            if (!key) {
-              console.log("ThingSpeak key missing");
-              return;
-            }
-            const url = "https://api.thingspeak.com/channels/3574694/feeds/last.json?api_key=" + encodeURIComponent(key);
-            const res = await fetch(url);
-            if (!res.ok) {
-              console.log("ThingSpeak read failed " + res.status);
-              return;
-            }
-            const feed = await res.json();
-            const light = num(feed.field1);
-            const tvoc = num(feed.field2);
-            const hcho = num(feed.field3);
-            const co2 = num(feed.field4);
-            const pm1 = num(feed.field5);
-            const pm25 = num(feed.field6);
-            const pm10 = num(feed.field7);
-            const temp = num(feed.field8);
+          function feedToLive(feed) {
+            const light = whole(feed.field1);
+            const tvoc = whole(feed.field2);
+            const hcho = whole(feed.field3);
+            const co2 = whole(feed.field4);
+            if (light === null && co2 === null) return null;
+            const f1 = frac(feed.field1, 6);
+            const f2 = frac(feed.field2, 4);
+            const f3 = frac(feed.field3, 6);
+            const f4 = frac(feed.field4, 7);
+            const packed = Boolean(f1 && f2 && f3 && f4);
+            const pm1 = packed ? sliceInt(f1, 0, 3) : null;
+            const pmok = packed ? sliceInt(f1, 3, 1) : 0;
+            const rssiAbs = packed ? sliceInt(f1, 4, 2) : null;
+            const pm25 = packed ? sliceInt(f2, 0, 3) : null;
+            const airFlag = packed ? sliceInt(f2, 3, 1) : (tvoc !== null && hcho !== null && co2 !== null ? 1 : 0);
+            const pm10 = packed ? sliceInt(f3, 0, 3) : null;
+            const sats = packed ? sliceInt(f3, 3, 2) : 0;
+            const fix = packed ? sliceInt(f3, 5, 1) : 0;
+            const tempEnc = packed ? sliceInt(f4, 0, 3) : null;
+            const humRaw = packed ? sliceInt(f4, 3, 3) : null;
+            const dht = packed ? sliceInt(f4, 6, 1) : 0;
             const live = {
               light: light === null ? 0 : light,
               tvoc: tvoc === null ? 0 : tvoc,
@@ -71,26 +86,52 @@ jobs:
               pm1: pm1 === null ? 0 : pm1,
               pm25: pm25 === null ? 0 : pm25,
               pm10: pm10 === null ? 0 : pm10,
-              air: tvoc !== null && hcho !== null && co2 !== null ? 1 : 0,
-              pmok: pm25 !== null ? 1 : 0,
-              temp: temp,
-              hum: null,
-              dht: temp === null ? 0 : 1,
-              sats: 0,
-              fix: 0,
+              air: airFlag === 1 ? 1 : 0,
+              pmok: pmok === 1 ? 1 : 0,
+              temp: dht === 1 && tempEnc !== null ? tempEnc - 100 : null,
+              hum: dht === 1 ? humRaw : null,
+              dht: dht === 1 ? 1 : 0,
+              sats: sats === null ? 0 : sats,
+              fix: fix === 1 ? 1 : 0,
               lat: null,
               lng: null,
-              rssi: "--",
-              ip: "ThingSpeak",
-              ssid: "ThingSpeak",
+              rssi: rssiAbs ? -rssiAbs : "--",
+              ip: "AirSense",
+              ssid: "AirSense",
               updated: feed.created_at
             };
             live.lamp = lamp(live);
-            fs.writeFileSync("dashboard/live.json", JSON.stringify(live));
-            console.log("Wrote live.json from " + feed.created_at);
+            return live;
           }
-          main().catch((err) => {
-            console.log("ThingSpeak publish failed");
+          async function main() {
+            if (!key) {
+              console.log("Reading key missing");
+              return;
+            }
+            const url = "https://api.thingspeak.com/channels/3574694/feeds.json?api_key=" + encodeURIComponent(key) + "&results=30";
+            const res = await fetch(url);
+            if (!res.ok) {
+              console.log("Reading failed " + res.status);
+              return;
+            }
+            const body = await res.json();
+            const feeds = Array.isArray(body.feeds) ? body.feeds : [];
+            const rows = feeds.map(feedToLive).filter(Boolean);
+            if (!rows.length) {
+              console.log("No classroom reading");
+              return;
+            }
+            const live = rows[rows.length - 1];
+            live.samples = rows.map((row) => ({
+              co2: row.air ? row.co2 : 0,
+              hcho: row.air ? row.hcho : 0,
+              light: row.light || 0
+            }));
+            fs.writeFileSync("dashboard/live.json", JSON.stringify(live));
+            console.log("Wrote live.json from " + live.updated);
+          }
+          main().catch(() => {
+            console.log("Reading publish failed");
             process.exitCode = 0;
           });
           EOF

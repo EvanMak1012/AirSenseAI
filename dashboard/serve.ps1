@@ -59,8 +59,135 @@ function Get-DeepSeekConfig {
   return @{ key = ([string]$DEEPSEEK_API_KEY).Trim(); model = $model }
 }
 
+function Get-ThingSpeakKey {
+  $header = Join-Path (Split-Path -Parent $root) "src\secrets.h"
+  if (-not (Test-Path $header)) { return "" }
+  $text = [System.IO.File]::ReadAllText($header)
+  if ($text -match 'THINGSPEAK_KEY\s*=\s*"([^"]+)"') { return $Matches[1] }
+  return ""
+}
+
+function Get-FieldWhole([string]$raw) {
+  if (-not $raw) { return $null }
+  $dot = $raw.IndexOf(".")
+  $part = $(if ($dot -ge 0) { $raw.Substring(0, $dot) } else { $raw })
+  $n = 0
+  if ([int]::TryParse($part, [ref]$n)) { return $n }
+  return $null
+}
+
+function Get-FieldFrac([string]$raw, [int]$width) {
+  if (-not $raw) { return "" }
+  $dot = $raw.IndexOf(".")
+  if ($dot -lt 0) { return "" }
+  $frac = $raw.Substring($dot + 1)
+  if ($frac.Length -lt $width) { $frac = $frac.PadRight($width, [char]"0") }
+  return $frac
+}
+
+function Get-FracInt([string]$frac, [int]$start, [int]$len) {
+  if (-not $frac -or $frac.Length -lt ($start + $len)) { return $null }
+  $n = 0
+  if ([int]::TryParse($frac.Substring($start, $len), [ref]$n)) { return $n }
+  return $null
+}
+
+function Convert-Feed($feed) {
+  if (-not $feed) { return $null }
+  $light = Get-FieldWhole ([string]$feed.field1)
+  $tvoc = Get-FieldWhole ([string]$feed.field2)
+  $hcho = Get-FieldWhole ([string]$feed.field3)
+  $co2 = Get-FieldWhole ([string]$feed.field4)
+  if ($null -eq $light -and $null -eq $co2) { return $null }
+  $f1 = Get-FieldFrac ([string]$feed.field1) 6
+  $f2 = Get-FieldFrac ([string]$feed.field2) 4
+  $f3 = Get-FieldFrac ([string]$feed.field3) 6
+  $f4 = Get-FieldFrac ([string]$feed.field4) 7
+  $packed = [bool]$f1 -and [bool]$f2 -and [bool]$f3 -and [bool]$f4
+  $pm1 = $(if ($packed) { Get-FracInt $f1 0 3 } else { $null })
+  $pmok = $(if ($packed) { Get-FracInt $f1 3 1 } else { 0 })
+  $rssiAbs = $(if ($packed) { Get-FracInt $f1 4 2 } else { $null })
+  $pm25 = $(if ($packed) { Get-FracInt $f2 0 3 } else { $null })
+  $air = $(if ($packed) { Get-FracInt $f2 3 1 } else { $(if ($null -ne $tvoc -and $null -ne $hcho -and $null -ne $co2) { 1 } else { 0 }) })
+  $pm10 = $(if ($packed) { Get-FracInt $f3 0 3 } else { $null })
+  $sats = $(if ($packed) { Get-FracInt $f3 3 2 } else { 0 })
+  $fix = $(if ($packed) { Get-FracInt $f3 5 1 } else { 0 })
+  $tempEnc = $(if ($packed) { Get-FracInt $f4 0 3 } else { $null })
+  $hum = $(if ($packed) { Get-FracInt $f4 3 3 } else { $null })
+  $dht = $(if ($packed) { Get-FracInt $f4 6 1 } else { 0 })
+  $temp = $(if ($dht -eq 1 -and $null -ne $tempEnc) { $tempEnc - 100 } else { $null })
+  if ($dht -ne 1) { $hum = $null }
+  $rssi = $(if ($null -ne $rssiAbs -and $rssiAbs -gt 0) { -1 * $rssiAbs } else { "--" })
+  $live = [ordered]@{
+    light = $(if ($null -eq $light) { 0 } else { $light })
+    tvoc = $(if ($null -eq $tvoc) { 0 } else { $tvoc })
+    hcho = $(if ($null -eq $hcho) { 0 } else { $hcho })
+    co2 = $(if ($null -eq $co2) { 0 } else { $co2 })
+    pm1 = $(if ($null -eq $pm1) { 0 } else { $pm1 })
+    pm25 = $(if ($null -eq $pm25) { 0 } else { $pm25 })
+    pm10 = $(if ($null -eq $pm10) { 0 } else { $pm10 })
+    air = $(if ($air -eq 1) { 1 } else { 0 })
+    pmok = $(if ($pmok -eq 1) { 1 } else { 0 })
+    temp = $temp
+    hum = $hum
+    dht = $(if ($dht -eq 1) { 1 } else { 0 })
+    sats = $(if ($null -eq $sats) { 0 } else { $sats })
+    fix = $(if ($fix -eq 1) { 1 } else { 0 })
+    lat = $null
+    lng = $null
+    rssi = $rssi
+    ip = "AirSense"
+    ssid = "AirSense"
+    updated = [string]$feed.created_at
+  }
+  $over = (($live.air -eq 1) -and ($live.tvoc -gt 600 -or $live.hcho -gt 100 -or $live.co2 -gt 1000)) -or (($live.pmok -eq 1) -and ($live.pm25 -gt 35))
+  $warn = (($live.air -eq 1) -and ($live.tvoc -gt 420 -or $live.hcho -gt 70 -or $live.co2 -gt 700)) -or (($live.pmok -eq 1) -and ($live.pm25 -gt 24))
+  if ($over) { $live.lamp = "RED" }
+  elseif ((-not $live.air) -or (-not $live.pmok) -or $warn) { $live.lamp = "YELLOW" }
+  else { $live.lamp = "GREEN" }
+  return ($live | ConvertTo-Json -Compress)
+}
+
+function Get-ThingSpeakFeeds([int]$count) {
+  $key = Get-ThingSpeakKey
+  if (-not $key) { throw "missing key" }
+  $url = "https://api.thingspeak.com/channels/3574694/feeds.json?api_key=$([uri]::EscapeDataString($key))&results=$count"
+  $req = [System.Net.HttpWebRequest]::Create($url)
+  $req.Method = "GET"
+  $req.Timeout = 8000
+  $req.ReadWriteTimeout = 8000
+  $req.UserAgent = "AirsenceAI"
+  $resp = $req.GetResponse()
+  $reader = New-Object System.IO.StreamReader($resp.GetResponseStream(), [System.Text.Encoding]::UTF8)
+  try { $text = $reader.ReadToEnd() } finally { $reader.Close(); $resp.Close() }
+  $key = $null
+  return ($text | ConvertFrom-Json)
+}
+
 function Get-LiveSensor([string]$deviceIp, [int]$timeoutSec = 3) {
-  return (Invoke-WebRequest -UseBasicParsing -Uri "http://$deviceIp/" -TimeoutSec $timeoutSec).Content
+  $body = Get-ThingSpeakFeeds 1
+  $feeds = @($body.feeds)
+  if ($feeds.Count -lt 1) { throw "empty feed" }
+  $json = Convert-Feed $feeds[$feeds.Count - 1]
+  if (-not $json) { throw "bad feed" }
+  return $json
+}
+
+function Get-LiveHistory {
+  $body = Get-ThingSpeakFeeds 30
+  $rows = New-Object System.Collections.Generic.List[object]
+  foreach ($feed in @($body.feeds)) {
+    $json = Convert-Feed $feed
+    if (-not $json) { continue }
+    $row = $json | ConvertFrom-Json
+    [void]$rows.Add([ordered]@{
+      co2 = $(if ($row.air) { $row.co2 } else { 0 })
+      hcho = $(if ($row.air) { $row.hcho } else { 0 })
+      light = $row.light
+      updated = $row.updated
+    })
+  }
+  return ($rows | ConvertTo-Json -Compress)
 }
 
 function Get-SensorSnapshot([string]$deviceIp) {
@@ -474,6 +601,12 @@ while ($listener.IsListening) {
             Write-Text $ctx 502 "application/json; charset=utf-8" '{"ok":false}'
           }
         }
+      }
+    } elseif ($path -eq "/api/history") {
+      try {
+        Write-Text $ctx 200 "application/json; charset=utf-8" (Get-LiveHistory)
+      } catch {
+        Write-Text $ctx 502 "application/json; charset=utf-8" "[]"
       }
     } elseif ($path -eq "/api/duty" -and $ctx.Request.HttpMethod -eq "GET") {
       Write-DutyState $ctx

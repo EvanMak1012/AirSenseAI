@@ -196,7 +196,7 @@ function Invoke-DutyTick {
   $deviceIp = Read-DeviceIp
   $sensorJson = ""
   try {
-    $sensorJson = (Invoke-WebRequest -UseBasicParsing -Uri "http://$deviceIp/" -TimeoutSec 4).Content
+    $sensorJson = (Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:8765/api/live" -TimeoutSec 8).Content
   } catch {
     Save-Duty @{ status = "offline"; checkedAt = $now; reason = "offline" }
     return

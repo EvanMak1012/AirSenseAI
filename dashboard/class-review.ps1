@@ -51,7 +51,7 @@ if (-not $cfg.key) { throw "missing_key" }
 
 $sensorJson = '{"ok":false}'
 try {
-  $sensorJson = (Invoke-WebRequest -UseBasicParsing -Uri "http://$ip/" -TimeoutSec 4).Content
+  $sensorJson = (Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:8765/api/live" -TimeoutSec 8).Content
 } catch {}
 
 $items = @()

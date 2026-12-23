@@ -444,23 +444,41 @@ static void uploadThingSpeak(int light) {
   if (lastTs != 0 && millis() - lastTs < 20000) return;
   lastTs = millis();
 
-  char url[256];
+  // This channel stores only field1-4. The integer part is the reading.
+  // The fraction carries the rest: PM, flags, RSSI, satellites, temperature, humidity.
+  int rssi = WiFi.RSSI();
+  int rssiAbs = rssi < 0 ? -rssi : rssi;
+  if (rssiAbs > 99) rssiAbs = 99;
+  uint16_t pm1e = pmValid ? pm1 : 0;
+  uint16_t pm25e = pmValid ? pm25 : 0;
+  uint16_t pm10e = pmValid ? pm10 : 0;
+  if (pm1e > 999) pm1e = 999;
+  if (pm25e > 999) pm25e = 999;
+  if (pm10e > 999) pm10e = 999;
+  int tempEnc = dhtOk ? dhtTemp + 100 : 0;
+  int humEnc = dhtOk ? dhtHum : 0;
+  if (tempEnc < 0) tempEnc = 0;
+  if (tempEnc > 999) tempEnc = 999;
+  if (humEnc < 0) humEnc = 0;
+  if (humEnc > 999) humEnc = 999;
+  uint32_t sats = gps.satellites.isValid() ? gps.satellites.value() : 0;
+  if (sats > 99) sats = 99;
+
+  char url[320];
   int n = snprintf(url, sizeof(url),
-                   "http://api.thingspeak.com/update?api_key=%s&field1=%d",
-                   THINGSPEAK_KEY, light);
+                   "http://api.thingspeak.com/update?api_key=%s"
+                   "&field1=%d.%03u%u%02d"
+                   "&field2=%u.%03u%u"
+                   "&field3=%u.%03u%02lu%u"
+                   "&field4=%u.%03d%03d%u",
+                   THINGSPEAK_KEY, light, pm1e, pmValid ? 1 : 0, rssiAbs,
+                   tvocUg, pm25e, airValid ? 1 : 0,
+                   ch2oUg, pm10e, (unsigned long)sats, gps.location.isValid() ? 1 : 0,
+                   co2Ppm, tempEnc, humEnc, dhtOk ? 1 : 0);
   if (n < 0 || n >= (int)sizeof(url)) return;
-  if (airValid) {
-    int m = snprintf(url + n, sizeof(url) - n, "&field2=%u&field3=%u&field4=%u", tvocUg, ch2oUg, co2Ppm);
-    if (m < 0 || n + m >= (int)sizeof(url)) return;
-    n += m;
-  }
-  if (pmValid) {
-    int m = snprintf(url + n, sizeof(url) - n, "&field5=%u&field6=%u&field7=%u", pm1, pm25, pm10);
-    if (m < 0 || n + m >= (int)sizeof(url)) return;
-    n += m;
-  }
   if (gps.location.isValid()) {
-    snprintf(url + n, sizeof(url) - n, "&lat=%.6f&long=%.6f", gps.location.lat(), gps.location.lng());
+    int m = snprintf(url + n, sizeof(url) - n, "&lat=%.6f&long=%.6f", gps.location.lat(), gps.location.lng());
+    if (m < 0 || n + m >= (int)sizeof(url)) return;
   }
 
   WiFiClient client;
