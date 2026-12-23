@@ -1,0 +1,571 @@
+﻿$ip = "192.168.50.86"
+$script:lastLive = ""
+$script:lastLiveAt = [datetime]::MinValue
+$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$secretsFile = Join-Path $root "secrets.ps1"
+$promptFile = Join-Path $root "ai-prompt.txt"
+$chatPromptFile = Join-Path $root "ai-chat-prompt.txt"
+$logFile = Join-Path $root "air-log.json"
+$tipFile = Join-Path $root "class-tip.json"
+$tipScript = Join-Path $root "class-tip.ps1"
+$reviewFile = Join-Path $root "class-review.json"
+$reviewScript = Join-Path $root "class-review.ps1"
+$script:lastSampleAt = [datetime]::MinValue
+$script:tipBusy = $false
+$script:tipPs = $null
+$script:tipHandle = $null
+$script:reviewBusy = $false
+$script:reviewPs = $null
+$script:reviewHandle = $null
+$dutyFile = Join-Path $root "duty.json"
+$dutyIpFile = Join-Path $root "duty-ip.txt"
+$dutyForceFile = Join-Path $root "duty-force.txt"
+$dutyScript = Join-Path $root "duty-agent.ps1"
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$script:hkoCache = @{}
+$script:hkoCacheAt = @{}
+$script:placeCache = @{}
+$script:placeCacheAt = @{}
+
+function Read-Body($request) {
+  $reader = New-Object System.IO.StreamReader($request.InputStream, [System.Text.Encoding]::UTF8)
+  try { return $reader.ReadToEnd() } finally { $reader.Close() }
+}
+
+function Write-Bytes($ctx, $status, $type, $bytes) {
+  $ctx.Response.StatusCode = $status
+  $ctx.Response.ContentType = $type
+  $ctx.Response.Headers.Add("Access-Control-Allow-Origin", "*")
+  if ($bytes -and $bytes.Length -gt 0) {
+    $ctx.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+  }
+}
+
+function Write-Text($ctx, $status, $type, $text) {
+  Write-Bytes $ctx $status $type ([System.Text.Encoding]::UTF8.GetBytes([string]$text))
+}
+
+function Write-JsonObj($ctx, $status, $obj) {
+  Write-Text $ctx $status "application/json; charset=utf-8" ($obj | ConvertTo-Json -Depth 8 -Compress)
+}
+
+function Get-DeepSeekConfig {
+  $DEEPSEEK_API_KEY = ""
+  $DEEPSEEK_MODEL = "deepseek-v4-pro"
+  if (Test-Path $secretsFile) { . $secretsFile }
+  if ($env:DEEPSEEK_API_KEY) { $DEEPSEEK_API_KEY = $env:DEEPSEEK_API_KEY.Trim() }
+  $model = ([string]$DEEPSEEK_MODEL).Trim()
+  if (-not $model) { $model = "deepseek-v4-pro" }
+  return @{ key = ([string]$DEEPSEEK_API_KEY).Trim(); model = $model }
+}
+
+function Get-LiveSensor([string]$deviceIp, [int]$timeoutSec = 3) {
+  return (Invoke-WebRequest -UseBasicParsing -Uri "http://$deviceIp/" -TimeoutSec $timeoutSec).Content
+}
+
+function Get-SensorSnapshot([string]$deviceIp) {
+  try { return Get-LiveSensor $deviceIp 3 } catch { return '{"ok":false}' }
+}
+
+function Get-HkoReport([string]$lang) {
+  if ($lang -ne "tc" -and $lang -ne "sc" -and $lang -ne "en") { $lang = "tc" }
+  $cachedAt = $script:hkoCacheAt[$lang]
+  if ($script:hkoCache[$lang] -and $cachedAt -and (((Get-Date) - $cachedAt).TotalSeconds -lt 600)) {
+    return $script:hkoCache[$lang]
+  }
+  $url = "https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread&lang=$lang"
+  $req = [System.Net.HttpWebRequest]::Create($url)
+  $req.Method = "GET"
+  $req.Timeout = 8000
+  $req.ReadWriteTimeout = 8000
+  $req.UserAgent = "AirsenceAI"
+  $resp = $req.GetResponse()
+  $reader = New-Object System.IO.StreamReader($resp.GetResponseStream(), [System.Text.Encoding]::UTF8)
+  try { $text = $reader.ReadToEnd() } finally { $reader.Close(); $resp.Close() }
+  $script:hkoCache[$lang] = $text
+  $script:hkoCacheAt[$lang] = Get-Date
+  return $text
+}
+
+function Get-PlaceReport([string]$lat, [string]$lon, [string]$lang) {
+  $latN = 0.0
+  $lonN = 0.0
+  if (-not [double]::TryParse($lat, [ref]$latN) -or -not [double]::TryParse($lon, [ref]$lonN)) {
+    throw "bad coordinates"
+  }
+  if ($latN -lt -90 -or $latN -gt 90 -or $lonN -lt -180 -or $lonN -gt 180) { throw "bad coordinates" }
+  if ($lang -ne "zh-Hant" -and $lang -ne "zh-Hans" -and $lang -ne "en") { $lang = "zh-Hant" }
+  $key = ("{0:0.000},{1:0.000},{2}" -f $latN, $lonN, $lang)
+  $cachedAt = $script:placeCacheAt[$key]
+  if ($script:placeCache[$key] -and $cachedAt -and (((Get-Date) - $cachedAt).TotalSeconds -lt 600)) {
+    return $script:placeCache[$key]
+  }
+  $url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=$latN&lon=$lonN&accept-language=$lang"
+  $req = [System.Net.HttpWebRequest]::Create($url)
+  $req.Method = "GET"
+  $req.Timeout = 8000
+  $req.ReadWriteTimeout = 8000
+  $req.UserAgent = "AirsenceAI classroom dashboard"
+  $resp = $req.GetResponse()
+  $reader = New-Object System.IO.StreamReader($resp.GetResponseStream(), [System.Text.Encoding]::UTF8)
+  try { $text = $reader.ReadToEnd() } finally { $reader.Close(); $resp.Close() }
+  $script:placeCache[$key] = $text
+  $script:placeCacheAt[$key] = Get-Date
+  return $text
+}
+
+function Get-ModelJson([hashtable]$payload, [string]$key) {
+  $body = $payload | ConvertTo-Json -Depth 8
+  $req = [System.Net.HttpWebRequest]::Create("https://api.deepseek.com/chat/completions")
+  $req.Method = "POST"
+  $req.ContentType = "application/json; charset=utf-8"
+  $req.Timeout = 90000
+  $req.ReadWriteTimeout = 90000
+  $req.Headers.Add("Authorization", "Bearer $key")
+  $bytes = [System.Text.Encoding]::UTF8.GetBytes($body)
+  $req.ContentLength = $bytes.Length
+  $out = $req.GetRequestStream()
+  $out.Write($bytes, 0, $bytes.Length)
+  $out.Close()
+  $resp = $req.GetResponse()
+  $reader = New-Object System.IO.StreamReader($resp.GetResponseStream(), [System.Text.Encoding]::UTF8)
+  $raw = $reader.ReadToEnd()
+  $reader.Close()
+  $resp.Close()
+  $outer = $raw | ConvertFrom-Json
+  $trimmed = ([string]$outer.choices[0].message.content).Trim()
+  if ($trimmed.StartsWith('```')) {
+    $trimmed = $trimmed -replace '(?s)^```json\s*', '' -replace '(?s)^```\s*', '' -replace '(?s)\s*```$', ''
+  }
+  return ($trimmed | ConvertFrom-Json)
+}
+
+function Get-Advice([string]$sensorJson, [string]$samplesJson, [string]$key, [string]$model) {
+  $system = [System.IO.File]::ReadAllText($promptFile, [System.Text.Encoding]::UTF8)
+  $parsed = Get-ModelJson @{
+    model = $model
+    temperature = 0.2
+    response_format = @{ type = "json_object" }
+    messages = @(
+      @{ role = "system"; content = $system },
+      @{ role = "user"; content = "current=$sensorJson`nsamples=$samplesJson" }
+    )
+  } $key
+  $advice = @()
+  if ($parsed.advice) { $advice = @($parsed.advice) }
+  return @{ verdict = [string]$parsed.verdict; summary = [string]$parsed.summary; advice = $advice }
+}
+
+function Add-AirSample([string]$json) {
+  try {
+    $now = Get-Date
+    if (($now - $script:lastSampleAt).TotalSeconds -lt 60) { return }
+    $row = $json | ConvertFrom-Json
+    if ($null -eq $row.light -and $null -eq $row.co2) { return }
+    $script:lastSampleAt = $now
+    $items = @()
+    if (Test-Path $logFile) {
+      $raw = [System.IO.File]::ReadAllText($logFile, [System.Text.Encoding]::UTF8)
+      if ($raw.Trim()) { $items = @($raw | ConvertFrom-Json) }
+    }
+    $cut = $now.AddHours(-4)
+    $kept = New-Object System.Collections.Generic.List[object]
+    foreach ($item in $items) {
+      try {
+        if ([datetime]::Parse([string]$item.t) -ge $cut) { [void]$kept.Add($item) }
+      } catch {}
+    }
+    [void]$kept.Add([pscustomobject]@{
+      t = $now.ToString("o")
+      co2 = $row.co2; tvoc = $row.tvoc; hcho = $row.hcho
+      pm1 = $row.pm1; pm25 = $row.pm25; pm10 = $row.pm10
+      light = $row.light; air = $row.air; pmok = $row.pmok
+    })
+    $text = $kept | ConvertTo-Json -Depth 4
+    if ($kept.Count -eq 1) { $text = "[$text]" }
+    [System.IO.File]::WriteAllText($logFile, $text, (New-Object System.Text.UTF8Encoding $false))
+  } catch {}
+}
+
+function Read-ClassTip {
+  if (-not (Test-Path $tipFile)) { return $null }
+  $raw = [System.IO.File]::ReadAllText($tipFile, [System.Text.Encoding]::UTF8)
+  if (-not $raw.Trim()) { return $null }
+  return ($raw | ConvertFrom-Json)
+}
+
+function Test-TipDue {
+  $tip = Read-ClassTip
+  if (-not $tip -or -not $tip.at) { return $true }
+  try { return ((Get-Date) - [datetime]::Parse([string]$tip.at)).TotalHours -ge 3 }
+  catch { return $true }
+}
+
+function Update-TipJob {
+  if ($script:tipHandle -and $script:tipHandle.IsCompleted) {
+    try { $script:tipPs.EndInvoke($script:tipHandle) | Out-Null } catch {}
+    try { $script:tipPs.Dispose() } catch {}
+    $script:tipPs = $null
+    $script:tipHandle = $null
+    $script:tipBusy = $false
+  }
+}
+
+function Start-ClassTip([string]$deviceIp) {
+  Update-TipJob
+  if ($script:tipBusy) { return $false }
+  if (-not (Test-TipDue)) { return $false }
+  $script:tipBusy = $true
+  $errorFile = Join-Path $root "class-tip-error.txt"
+  if ((Test-Path $errorFile) -and ((Get-Date) - (Get-Item $errorFile).LastWriteTime).TotalSeconds -lt 120) {
+    $script:tipBusy = $false
+    return $false
+  }
+  $ps = [powershell]::Create()
+  $null = $ps.AddScript({
+    param($file, $deviceIp)
+    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+    try {
+      & $file -ip $deviceIp
+    } catch {
+      $note = Join-Path (Split-Path -Parent $file) "class-tip-error.txt"
+      [System.IO.File]::WriteAllText($note, $_.Exception.Message)
+      throw
+    }
+  }).AddArgument($tipScript).AddArgument($deviceIp)
+  $script:tipPs = $ps
+  $script:tipHandle = $ps.BeginInvoke()
+  return $true
+}
+
+function Write-TipState($ctx) {
+  Update-TipJob
+  $tip = Read-ClassTip
+  $pending = [bool]$script:tipBusy
+  $due = (-not $pending) -and (Test-TipDue)
+  if (-not $tip) {
+    Write-JsonObj $ctx 200 @{ empty = $true; pending = $pending; due = $due }
+    return
+  }
+  Write-JsonObj $ctx 200 @{
+    at = [string]$tip.at
+    headline = [string]$tip.headline
+    actions = @($tip.actions)
+    pending = $pending
+    due = $due
+  }
+}
+
+function Read-ClassReview {
+  if (-not (Test-Path $reviewFile)) { return $null }
+  $raw = [System.IO.File]::ReadAllText($reviewFile, [System.Text.Encoding]::UTF8)
+  if (-not $raw.Trim()) { return $null }
+  return ($raw | ConvertFrom-Json)
+}
+
+function Test-ReviewDue {
+  $review = Read-ClassReview
+  if (-not $review -or -not $review.at) { return $true }
+  try { return ((Get-Date) - [datetime]::Parse([string]$review.at)).TotalHours -ge 4 }
+  catch { return $true }
+}
+
+function Update-ReviewJob {
+  if ($script:reviewHandle -and $script:reviewHandle.IsCompleted) {
+    try { $script:reviewPs.EndInvoke($script:reviewHandle) | Out-Null } catch {}
+    try { $script:reviewPs.Dispose() } catch {}
+    $script:reviewPs = $null
+    $script:reviewHandle = $null
+    $script:reviewBusy = $false
+  }
+}
+
+function Start-ClassReview([string]$deviceIp, [bool]$force) {
+  Update-ReviewJob
+  if ($script:reviewBusy) { return $false }
+  if ((-not $force) -and (-not (Test-ReviewDue))) { return $false }
+  $script:reviewBusy = $true
+  $errorFile = Join-Path $root "class-review-error.txt"
+  if ((-not $force) -and (Test-Path $errorFile) -and ((Get-Date) - (Get-Item $errorFile).LastWriteTime).TotalSeconds -lt 120) {
+    $script:reviewBusy = $false
+    return $false
+  }
+  $ps = [powershell]::Create()
+  $null = $ps.AddScript({
+    param($file, $deviceIp)
+    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+    try {
+      & $file -ip $deviceIp
+    } catch {
+      $note = Join-Path (Split-Path -Parent $file) "class-review-error.txt"
+      [System.IO.File]::WriteAllText($note, $_.Exception.Message)
+      throw
+    }
+  }).AddArgument($reviewScript).AddArgument($deviceIp)
+  $script:reviewPs = $ps
+  $script:reviewHandle = $ps.BeginInvoke()
+  return $true
+}
+
+function Write-ReviewState($ctx) {
+  Update-ReviewJob
+  $review = Read-ClassReview
+  $pending = [bool]$script:reviewBusy
+  $due = (-not $pending) -and (Test-ReviewDue)
+  if (-not $review) {
+    Write-JsonObj $ctx 200 @{ empty = $true; pending = $pending; due = $due }
+    return
+  }
+  Write-JsonObj $ctx 200 @{
+    at = [string]$review.at
+    verdict = [string]$review.verdict
+    summary = [string]$review.summary
+    advice = @($review.advice)
+    pending = $pending
+    due = $due
+  }
+}
+
+function Get-ChatReply([string]$sensorJson, [string]$samplesJson, [string]$historyJson, [string]$message, [string]$key, [string]$model) {
+  $system = [System.IO.File]::ReadAllText($chatPromptFile, [System.Text.Encoding]::UTF8)
+  $parsed = Get-ModelJson @{
+    model = $model
+    temperature = 0.4
+    response_format = @{ type = "json_object" }
+    messages = @(
+      @{ role = "system"; content = $system },
+      @{ role = "user"; content = "model_name=$model`ncurrent=$sensorJson`nsamples=$samplesJson`nhistory=$historyJson`nduty=$(Get-DutyBrief)`nquestion=$message" }
+    )
+  } $key
+  return @{ reply = [string]$parsed.reply }
+}
+
+function Publish-DeviceIp([string]$deviceIp) {
+  if (-not $deviceIp) { return }
+  $now = $deviceIp.Trim()
+  $prev = ""
+  if (Test-Path $dutyIpFile) { $prev = [System.IO.File]::ReadAllText($dutyIpFile).Trim() }
+  if ($prev -eq $now) { return }
+  [System.IO.File]::WriteAllText($dutyIpFile, $now)
+}
+
+function Get-DutyBrief {
+  if (-not (Test-Path $dutyFile)) { return "none" }
+  try {
+    $raw = [System.IO.File]::ReadAllText($dutyFile, [System.Text.Encoding]::UTF8)
+    if (-not $raw.Trim()) { return "none" }
+    $duty = $raw | ConvertFrom-Json
+    return "verdict=$($duty.verdict); summary=$($duty.summary); headline=$($duty.headline); changes=$($duty.changes); reason=$($duty.reason); at=$($duty.at)"
+  } catch { return "none" }
+}
+
+function Read-DutyObject {
+  if (-not (Test-Path $dutyFile)) { return $null }
+  $raw = [System.IO.File]::ReadAllText($dutyFile, [System.Text.Encoding]::UTF8)
+  if (-not $raw.Trim()) { return $null }
+  return ($raw | ConvertFrom-Json)
+}
+
+function Write-DutyState($ctx) {
+  $duty = $null
+  try { $duty = Read-DutyObject } catch {}
+  $pending = (Test-Path $dutyForceFile)
+  if ($duty -and [string]$duty.status -eq "thinking") { $pending = $true }
+  $advice = @()
+  $actions = @()
+  if ($duty -and $duty.advice) { $advice = @($duty.advice) }
+  if ($duty -and $duty.actions) { $actions = @($duty.actions) }
+  if (-not $duty) {
+    $review = $null
+    $tip = $null
+    try { $review = Read-ClassReview } catch {}
+    try { $tip = Read-ClassTip } catch {}
+    if ($review -and $review.advice) { $advice = @($review.advice) }
+    if ($tip -and $tip.actions) { $actions = @($tip.actions) }
+    Write-JsonObj $ctx 200 @{
+      empty = $true
+      pending = $pending
+      status = "watching"
+      verdict = $(if ($review) { [string]$review.verdict } else { "" })
+      summary = $(if ($review) { [string]$review.summary } else { "" })
+      advice = $advice
+      at = $(if ($review) { [string]$review.at } else { "" })
+      headline = $(if ($tip) { [string]$tip.headline } else { "" })
+      actions = $actions
+      changes = ""
+      reason = ""
+      checkedAt = ""
+    }
+    return
+  }
+  Write-JsonObj $ctx 200 @{
+    pending = $pending
+    status = [string]$duty.status
+    verdict = [string]$duty.verdict
+    summary = [string]$duty.summary
+    advice = $advice
+    at = [string]$duty.at
+    headline = [string]$duty.headline
+    actions = $actions
+    changes = [string]$duty.changes
+    reason = [string]$duty.reason
+    checkedAt = [string]$duty.checkedAt
+  }
+}
+
+function Request-Duty([bool]$force) {
+  if ($force) { [System.IO.File]::WriteAllText($dutyForceFile, "1") }
+}
+
+$listener = New-Object System.Net.HttpListener
+$listener.Prefixes.Add("http://127.0.0.1:8765/")
+$listener.Start()
+Publish-DeviceIp $ip
+$script:dutyPs = [powershell]::Create()
+$null = $script:dutyPs.AddScript({
+  param($file)
+  Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+  & $file
+}).AddArgument($dutyScript)
+$script:dutyHandle = $script:dutyPs.BeginInvoke()
+Write-Output "READY http://127.0.0.1:8765/"
+while ($listener.IsListening) {
+  $ctx = $listener.GetContext()
+  try {
+    $path = $ctx.Request.Url.AbsolutePath
+    if ($ctx.Request.HttpMethod -eq "OPTIONS") {
+      $ctx.Response.Headers.Add("Access-Control-Allow-Origin", "*")
+      $ctx.Response.Headers.Add("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+      $ctx.Response.Headers.Add("Access-Control-Allow-Headers", "Content-Type")
+      $ctx.Response.StatusCode = 204
+    } elseif ($path -eq "/api/place") {
+      $plat = [string]$ctx.Request.QueryString["lat"]
+      $plon = [string]$ctx.Request.QueryString["lon"]
+      $plang = [string]$ctx.Request.QueryString["lang"]
+      try {
+        Write-Text $ctx 200 "application/json; charset=utf-8" (Get-PlaceReport $plat $plon $plang)
+      } catch {
+        Write-Text $ctx 400 "application/json; charset=utf-8" '{"ok":false}'
+      }
+    } elseif ($path -eq "/api/weather") {
+      $wlang = [string]$ctx.Request.QueryString["lang"]
+      try {
+        Write-Text $ctx 200 "application/json; charset=utf-8" (Get-HkoReport $wlang)
+      } catch {
+        Write-Text $ctx 502 "application/json; charset=utf-8" '{"ok":false}'
+      }
+    } elseif ($path -eq "/api/live") {
+      $q = $ctx.Request.QueryString["ip"]
+      if ($q) { $ip = $q }
+      Publish-DeviceIp $ip
+      $age = ((Get-Date) - $script:lastLiveAt).TotalSeconds
+      if ($script:lastLive -and $age -lt 2) {
+        Write-Text $ctx 200 "application/json; charset=utf-8" $script:lastLive
+      } else {
+        try {
+          $json = Get-LiveSensor $ip 4
+          $script:lastLive = $json
+          $script:lastLiveAt = Get-Date
+          Write-Text $ctx 200 "application/json; charset=utf-8" $json
+        } catch {
+          if ($script:lastLive -and $age -lt 30) {
+            Write-Text $ctx 200 "application/json; charset=utf-8" $script:lastLive
+          } else {
+            Write-Text $ctx 502 "application/json; charset=utf-8" '{"ok":false}'
+          }
+        }
+      }
+    } elseif ($path -eq "/api/duty" -and $ctx.Request.HttpMethod -eq "GET") {
+      Write-DutyState $ctx
+    } elseif ($path -eq "/api/duty" -and $ctx.Request.HttpMethod -eq "POST") {
+      $q = $ctx.Request.QueryString["ip"]
+      if ($q) { $ip = $q }
+      Publish-DeviceIp $ip
+      Read-Body $ctx.Request | Out-Null
+      Request-Duty ($ctx.Request.QueryString["force"] -eq "1")
+      Write-DutyState $ctx
+    } elseif ($path -eq "/api/ai" -and $ctx.Request.HttpMethod -eq "POST") {
+      $q = $ctx.Request.QueryString["ip"]
+      if ($q) { $ip = $q }
+      Publish-DeviceIp $ip
+      $posted = Read-Body $ctx.Request
+      $cfg = Get-DeepSeekConfig
+      if (-not $cfg.key) {
+        Write-JsonObj $ctx 400 @{ error = "missing_key" }
+      } else {
+        try {
+          $samplesJson = "[]"
+          if ($posted) {
+            $postedObj = $posted | ConvertFrom-Json
+            if ($postedObj.samples) { $samplesJson = ($postedObj.samples | ConvertTo-Json -Depth 6 -Compress) }
+          }
+          $sensorJson = Get-SensorSnapshot $ip
+          $advice = Get-Advice $sensorJson $samplesJson $cfg.key $cfg.model
+          Write-JsonObj $ctx 200 $advice
+        } catch {
+          Write-JsonObj $ctx 502 @{ error = $_.Exception.Message }
+        }
+      }
+    } elseif ($path -eq "/api/chat" -and $ctx.Request.HttpMethod -eq "POST") {
+      $q = $ctx.Request.QueryString["ip"]
+      if ($q) { $ip = $q }
+      Publish-DeviceIp $ip
+      $posted = Read-Body $ctx.Request
+      $cfg = Get-DeepSeekConfig
+      if (-not $cfg.key) {
+        Write-JsonObj $ctx 400 @{ error = "missing_key" }
+      } else {
+        try {
+          $samplesJson = "[]"
+          $historyJson = "[]"
+          $message = ""
+          if ($posted) {
+            $postedObj = $posted | ConvertFrom-Json
+            if ($postedObj.samples) { $samplesJson = ($postedObj.samples | ConvertTo-Json -Depth 6 -Compress) }
+            if ($postedObj.history) {
+              $historyJson = (@($postedObj.history) | Select-Object -First 8 | ConvertTo-Json -Depth 5 -Compress)
+              if ($historyJson.StartsWith('{')) { $historyJson = "[$historyJson]" }
+            }
+            if ($postedObj.message) { $message = [string]$postedObj.message }
+          }
+          if ($message.Length -gt 500) { $message = $message.Substring(0, 500) }
+          $message = $message.Trim()
+          if (-not $message) {
+            Write-JsonObj $ctx 400 @{ error = "empty" }
+          } else {
+            $sensorJson = Get-SensorSnapshot $ip
+            $reply = Get-ChatReply $sensorJson $samplesJson $historyJson $message $cfg.key $cfg.model
+            Write-JsonObj $ctx 200 $reply
+          }
+        } catch {
+          Write-JsonObj $ctx 502 @{ error = $_.Exception.Message }
+        }
+      }
+    } elseif ($path -eq "/api/class-review" -and $ctx.Request.HttpMethod -eq "GET") {
+      Write-ReviewState $ctx
+    } elseif ($path -eq "/api/class-review" -and $ctx.Request.HttpMethod -eq "POST") {
+      $q = $ctx.Request.QueryString["ip"]
+      if ($q) { $ip = $q }
+      Publish-DeviceIp $ip
+      Read-Body $ctx.Request | Out-Null
+      Request-Duty ($ctx.Request.QueryString["force"] -eq "1")
+      Write-ReviewState $ctx
+    } elseif ($path -eq "/api/class-tip" -and $ctx.Request.HttpMethod -eq "GET") {
+      Write-TipState $ctx
+    } elseif ($path -eq "/api/class-tip" -and $ctx.Request.HttpMethod -eq "POST") {
+      $q = $ctx.Request.QueryString["ip"]
+      if ($q) { $ip = $q }
+      Publish-DeviceIp $ip
+      Read-Body $ctx.Request | Out-Null
+      Write-TipState $ctx
+    } else {
+      $file = Join-Path $root "index.html"
+      $ctx.Response.Headers.Add("Cache-Control", "no-cache")
+      Write-Bytes $ctx 200 "text/html; charset=utf-8" ([System.IO.File]::ReadAllBytes($file))
+    }
+  } catch {
+    try { Write-Text $ctx 500 "application/json; charset=utf-8" '{"error":"server"}' } catch {}
+  } finally {
+    try { $ctx.Response.Close() } catch {}
+  }
+}

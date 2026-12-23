@@ -1,0 +1,2189 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AirSence Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --sidebar: #241a4d;
+    --sidebar-2: #31255f;
+    --active: #43338a;
+    --bg: #f3f5fb;
+    --card: #ffffff;
+    --text: #1b2437;
+    --muted: #8d95a8;
+    --line: #e6eaf2;
+    --purple: #5c4dff;
+    --green: #3dcc84;
+    --yellow: #f2c14d;
+    --red: #ef5b62;
+    --blue: #4d8dff;
+    --shadow: 0 10px 28px rgba(32, 41, 74, 0.06);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: Inter, "Segoe UI", "Nirmala UI", "Leelawadee UI", "Microsoft JhengHei", "Yu Gothic UI", "Malgun Gothic", sans-serif;
+    color: var(--text);
+    background: #d9dde8;
+  }
+  .shell {
+    min-height: 100%;
+    display: flex;
+    background: var(--bg);
+  }
+  aside {
+    width: 92px;
+    background: var(--sidebar);
+    color: #c9c4e4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px 8px 12px;
+    flex: none;
+  }
+  .brand {
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #6d5cff, #4c3ed4);
+    color: white;
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    margin-bottom: 16px;
+  }
+  nav { width: 100%; display: flex; flex-direction: column; gap: 4px; }
+  nav a {
+    text-decoration: none;
+    color: #b7b1d6;
+    border-radius: 12px;
+    padding: 8px 4px 7px;
+    text-align: center;
+    font-size: 10px;
+    line-height: 1.2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  nav a svg { width: 18px; height: 18px; }
+  nav a.active, nav a:hover { background: var(--active); color: white; }
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .topbar {
+    height: 64px;
+    background: white;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 18px;
+  }
+  .topbar h1 { font-size: 18px; margin: 0 8px 0 0; font-weight: 600; }
+  .place-pin {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    max-width: 70%;
+    text-align: start;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .grow { flex: 1; }
+  .pill, .ghost, .primary, .search, .ip {
+    border: 1px solid var(--line);
+    background: white;
+    border-radius: 10px;
+    height: 36px;
+    color: var(--text);
+    font: inherit;
+  }
+  .pill, .ghost, .primary { padding: 0 12px; cursor: pointer; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+  .dot.yellow { background: var(--yellow); }
+  .dot.red { background: var(--red); }
+  .dot.off { background: #c5cad6; }
+  .ghost { color: #5c6578; font-size: 13px; }
+  .primary { background: var(--purple); color: white; border-color: transparent; font-weight: 600; font-size: 13px; }
+  .search, .ip { padding: 0 12px; font-size: 13px; outline: none; }
+  .search { width: 150px; }
+  .ip { width: 132px; }
+  .lang {
+    border: 1px solid var(--line);
+    background: white;
+    border-radius: 10px;
+    height: 36px;
+    padding: 0 8px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--text);
+    max-width: 180px;
+  }
+  .page { padding: 18px 20px 28px; }
+  .summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .summary h2 { margin: 0; font-size: 20px; font-weight: 650; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .link {
+    margin-left: auto;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--green);
+  }
+  .link.bad { color: var(--red); }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr 1fr;
+    gap: 16px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 16px 16px 14px;
+    min-width: 0;
+  }
+  .gauge { grid-column: 1; grid-row: 1 / span 2; display: flex; flex-direction: column; }
+  .span2 { grid-column: span 2; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card-head h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .chip {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: #667085;
+    font-size: 12px;
+    padding: 4px 8px;
+    background: #fff;
+  }
+  .gauge-wrap { flex: 1; display: grid; place-items: center; position: relative; min-height: 210px; }
+  .gauge-wrap svg { width: min(100%, 250px); height: auto; }
+  .g-num {
+    position: absolute;
+    text-align: center;
+    margin-top: 58px;
+  }
+  .g-num b { display: block; font-size: 34px; letter-spacing: -0.8px; }
+  .g-num span { color: var(--muted); font-size: 13px; }
+  .scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; padding: 0 18px; }
+  .stat { display: flex; flex-direction: column; justify-content: space-between; min-height: 132px; }
+  .hcho { background: linear-gradient(180deg, #fff 0%, #fff8f8 100%); }
+  .stat-row { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+  .ico {
+    width: 42px; height: 42px; border-radius: 50%;
+    display: grid; place-items: center; flex: none;
+  }
+  .ico svg { width: 20px; height: 20px; }
+  .ico.blue { background: #e8f1ff; color: var(--blue); }
+  .ico.rose { background: #ffe8ee; color: #ef5d78; }
+  .ico.orange { background: #fff1e4; color: #f39a3e; }
+  .ico.peach { background: #fff0e8; color: #ef8a4c; }
+  .ico.pink { background: #ffe8ea; color: #ef5b66; }
+  .ico.purple { background: #f0eaff; color: #7a5af8; }
+  .big { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.1; }
+  .big small { font-size: 13px; font-weight: 500; color: #667085; margin-left: 2px; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
+  .band { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+  .band .ok, #tvoc.ok, #hcho.ok, #pm25.ok, #co2.ok { color: #12b76a; }
+  .band .mid, #tvoc.mid, #hcho.mid, #pm25.mid, #co2.mid { color: #b54708; }
+  .band .bad, #tvoc.bad, #hcho.bad, #pm25.bad, #co2.bad { color: #ef5b62; }
+  .band b { font-weight: 700; }
+  .split { display: flex; gap: 18px; margin: 8px 0 4px; }
+  .split b { font-size: 22px; }
+  .split span { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .up { color: #12b76a; font-size: 12px; font-weight: 600; }
+  .down { color: var(--red); font-size: 12px; font-weight: 600; }
+  canvas.trend { width: 100%; height: 180px; display: block; }
+  canvas.trend.tall { height: 240px; }
+  body[data-page="air"] .gauge { grid-row: auto; grid-column: auto; }
+  body[data-page="air"] .hcho-chart,
+  body[data-page="particles"] .donut,
+  body[data-page="light"] .light-chart,
+  body[data-page="gnss"] .wide,
+  body[data-page="device"] .wide,
+  body[data-page="alerts"] .wide,
+  body[data-page="ai"] .wide { grid-column: 1 / -1; }
+  .verdict { margin-top: 18px; font-size: 32px; font-weight: 700; letter-spacing: -0.6px; }
+  .verdict.ok { color: #12b76a; }
+  .verdict.mid { color: #b54708; }
+  .verdict.bad { color: #ef5b62; }
+  #analyze { margin-top: 14px; }
+  #aiSummary { font-size: 15px; color: var(--text); line-height: 1.6; }
+  .chat-log { margin-top: 4px; height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  .bubble { max-width: 78%; padding: 10px 12px; border-radius: 14px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; }
+  .bubble.user { align-self: flex-end; background: var(--purple); color: white; }
+  .bubble.bot { align-self: flex-start; background: #f3f5fb; }
+  .chat-form { display: flex; gap: 8px; margin-top: 12px; }
+  .chat-form input { flex: 1; height: 36px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; font: inherit; outline: none; }
+  .note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .tip { grid-column: 1 / -1; }
+  .tip .lead { margin: 12px 0 0; font-size: 16px; line-height: 1.55; }
+  .alert-list { margin: 12px 0 0; padding: 0; list-style: none; }
+  .alert-list li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .donut-body { display: flex; align-items: center; gap: 18px; min-height: 230px; }
+  .weather { display: flex; flex-direction: column; min-height: 100%; }
+  .weather-pick { display: flex; gap: 8px; margin-top: 10px; }
+  .weather-pick select {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--line);
+    background: #f6f7fb;
+    border-radius: 10px;
+    height: 34px;
+    padding: 0 8px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--text);
+  }
+  .weather-pick select:disabled { color: var(--muted); }
+  .weather-main { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
+  .weather-main img { width: 88px; height: 88px; object-fit: contain; }
+  .weather-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+  .weather-facts div { background: #f6f7fb; border-radius: 12px; padding: 10px 12px; }
+  .weather-facts span { display: block; color: var(--muted); font-size: 12px; }
+  .weather-facts b { display: block; margin-top: 4px; font-size: 18px; }
+  .weather-warn { margin: 10px 0 0; color: #b54708; font-size: 13px; line-height: 1.45; }
+  .ring {
+    width: 210px; height: 210px; border-radius: 50%;
+    background: #e8ebf2;
+    display: grid; place-items: center;
+    flex: none;
+    margin-left: 8px;
+  }
+  .hole {
+    width: 132px; height: 132px; border-radius: 50%; background: white;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+  }
+  .hole em { font-style: normal; color: var(--muted); font-size: 12px; }
+  .hole b { font-size: 26px; letter-spacing: -0.6px; }
+  .legend { list-style: none; margin: 0; padding: 0; flex: 1; }
+  .legend li { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 8px 0; color: #475067; }
+  .sw { width: 8px; height: 8px; border-radius: 50%; }
+  .legend b { margin-left: auto; color: var(--text); }
+  .raw {
+    display: none;
+    margin-top: 14px;
+    background: #1b1730;
+    color: #d8d4ef;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 12px;
+    overflow: auto;
+  }
+  body.dev .raw { display: block; }
+  .hidden, .off, .filtered { display: none !important; }
+  @media (max-width: 1100px) {
+    .grid { grid-template-columns: 1fr 1fr; }
+    .gauge { grid-row: auto; grid-column: 1 / span 2; }
+    .span2 { grid-column: 1 / span 2; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand">IOT</div>
+    <nav>
+      <a class="active" href="#dashboard" data-view="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span data-i18n="nav_dashboard">Dashboard</span>
+      </a>
+      <a href="#air" data-view="air"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12h16M4 7h10M4 17h13"/></svg><span data-i18n="nav_air">Air</span></a>
+      <a href="#particles" data-view="particles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="9" r="2"/><circle cx="15" cy="8" r="1.4"/><circle cx="14" cy="15" r="2.2"/><circle cx="9" cy="16" r="1.2"/></svg><span data-i18n="nav_particles">Particles</span></a>
+      <a href="#light" data-view="light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.5"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg><span data-i18n="nav_light">Light</span></a>
+      <a href="#gnss" data-view="gnss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.2"/></svg><span data-i18n="nav_gnss">GNSS</span></a>
+      <a href="#device" data-view="device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><span data-i18n="nav_device">Devices</span></a>
+      <a href="#ai" data-view="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z"/><path d="M18 14l.7 1.8L20.5 16.5 18.7 17.2 18 19l-.7-1.8L15.5 16.5l1.8-.7L18 14z"/></svg><span data-i18n="nav_duty">值班</span></a>
+      <a href="#alerts" data-view="alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V10a6 6 0 1 1 12 0v6l1.5 2H4.5L6 16z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg><span data-i18n="nav_alerts">Alerts</span></a>
+    </nav>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <h1 id="crumb">Dashboard</h1>
+      <button class="pill" id="device" type="button"><span class="dot off" id="lampDot"></span><span id="lampText">AirSence</span></button>
+      <button class="ghost" id="devBtn" type="button" data-i18n="dev_mode">Dev Mode</button>
+      <input class="ip" id="ip" value="192.168.50.86" aria-label="ESP32 IP" data-i18n-aria="ip_label" />
+      <input class="search" id="search" placeholder="Search" data-i18n-placeholder="search" />
+      <div class="grow"></div>
+      <button class="ghost" id="refresh" type="button" data-i18n="actions">Actions</button>
+      <select id="lang" class="lang" aria-label="Language"></select>
+    </header>
+    <div class="page" id="top">
+      <div class="summary">
+        <h2 id="pageTitle">Overall Summary</h2>
+        <span class="chip" id="alerts">Alarms 0</span>
+        <span class="meta" id="gnss">GNSS --</span>
+        <span class="link bad" id="link" data-i18n="offline_link">未連接</span>
+      </div>
+      <div class="grid" id="grid">
+        <article class="card gauge" data-name="co2 air" data-pages="dashboard air">
+          <div class="card-head"><h3>CO2</h3><span class="chip" data-i18n="now">Now</span></div>
+          <div class="gauge-wrap">
+            <svg id="gauge" viewBox="0 0 220 168"></svg>
+            <div class="g-num"><b id="co2">--</b><span>ppm</span></div>
+          </div>
+          <div class="scale"><span>0</span><span id="co2Max">1500</span></div>
+          <p class="band"><b class="ok" data-i18n="co2_g">綠 ≤700</b> · <b class="mid" data-i18n="co2_y">黃 701–1000</b> · <b class="bad" data-i18n="co2_r">紅 &gt;1000</b> ppm</p>
+        </article>
+
+        <article class="card stat" data-name="tvoc air" data-pages="dashboard air">
+          <div class="card-head"><h3>TVOC</h3><span class="chip" data-i18n="now">Now</span></div>
+          <div class="stat-row">
+            <div class="ico blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 16c2-4 4-4 6 0s4 4 6 0 4-4 4 0"/><path d="M4 10c2-4 4-4 6 0s4 4 6 0 4-4 4 0"/></svg></div>
+            <div><div class="big"><span id="tvoc">--</span><small>µg/m³</small></div><div class="sub">TVOC</div>
+            <p class="band"><b class="ok" data-i18n="tvoc_g">綠 ≤420</b> · <b class="mid" data-i18n="tvoc_y">黃 421–600</b> · <b class="bad" data-i18n="tvoc_r">紅 &gt;600</b></p></div>
+          </div>
+        </article>
+
+        <article class="card stat hcho" data-name="hcho air" data-pages="dashboard air">
+          <div class="card-head"><h3>HCHO</h3><span class="chip" data-i18n="now">Now</span></div>
+          <div class="stat-row">
+            <div class="ico rose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="5" r="1.4"/><circle cx="18" cy="15" r="1.4"/><circle cx="6" cy="15" r="1.4"/><path d="M12 9V6.5M14.6 13.5 17 14.6M9.4 13.5 7 14.6"/></svg></div>
+            <div><div class="big"><span id="hcho">--</span><small>µg/m³</small></div><div class="sub" data-i18n="hcho_name">甲醛 Formaldehyde</div>
+            <p class="band"><b class="ok" data-i18n="hcho_g">綠 ≤70</b> · <b class="mid" data-i18n="hcho_y">黃 71–100</b> · <b class="bad" data-i18n="hcho_r">紅 &gt;100</b></p></div>
+          </div>
+        </article>
+
+        <article class="card hcho-chart off" data-name="hcho air chart" data-pages="air">
+          <div class="card-head"><h3 data-i18n="hcho_chart">HCHO 甲醛</h3><span class="chip" data-i18n="live">Live</span></div>
+          <div class="split">
+            <div><b id="hchoNow">--</b><span data-i18n="now_sample">現在</span> <em id="hchoDelta" class="up"></em></div>
+            <div><b id="hchoPrev">--</b><span data-i18n="prev_sample">上一個樣本</span></div>
+          </div>
+          <canvas class="trend tall" id="hchoTrend"></canvas>
+          <p class="note" data-i18n="hcho_note">綠 ≤70、黃 71–100、紅 &gt;100 µg/m³。紅色虛線是 100。</p>
+        </article>
+
+        <article class="card stat" data-name="temp climate" data-pages="dashboard">
+          <div class="card-head"><h3 data-i18n="temp">溫度</h3><span class="chip">DHT11</span></div>
+          <div class="stat-row">
+            <div class="ico orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 14.5V5.5a2 2 0 1 1 4 0v9a3.5 3.5 0 1 1-4 0z"/><path d="M12 17.2v.1"/></svg></div>
+            <div><div class="big"><span id="tempVal">--</span><small>°C</small></div><div class="sub">DHT11</div></div>
+          </div>
+        </article>
+
+        <article class="card stat" data-name="humidity climate" data-pages="dashboard">
+          <div class="card-head"><h3 data-i18n="hum">濕度</h3><span class="chip">DHT11</span></div>
+          <div class="stat-row">
+            <div class="ico blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3z"/></svg></div>
+            <div><div class="big"><span id="humVal">--</span><small>%</small></div><div class="sub">DHT11</div></div>
+          </div>
+        </article>
+
+        <article class="card stat" data-name="light" data-pages="dashboard light">
+          <div class="card-head"><h3 data-i18n="nav_light">Light</h3><span class="chip" data-i18n="now">Now</span></div>
+          <div class="stat-row">
+            <div class="ico orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 3 5 14h7l-1 7 8-11h-7l1-7z"/></svg></div>
+            <div><div class="big"><span id="lightVal">--</span></div><div class="sub" data-i18n="light_sensor">Light sensor</div></div>
+          </div>
+        </article>
+
+        <article class="card light-chart off" data-name="light chart" data-pages="light">
+          <div class="card-head"><h3 data-i18n="nav_light">Light</h3><span class="chip" data-i18n="live">Live</span></div>
+          <canvas class="trend tall" id="lightTrend"></canvas>
+        </article>
+
+        <article class="card stat" data-name="pm2.5 particles" data-pages="dashboard particles">
+          <div class="card-head"><h3>PM2.5</h3><span class="chip" data-i18n="now">Now</span></div>
+          <div class="stat-row">
+            <div class="ico peach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="10" r="3"/><circle cx="16" cy="14" r="2.2"/><path d="M8 19h9"/></svg></div>
+            <div><div class="big"><span id="pm25">--</span><small>µg/m³</small></div><div class="sub">PM2.5</div>
+            <p class="band"><b class="ok" data-i18n="pm_g">綠 ≤24</b> · <b class="mid" data-i18n="pm_y">黃 25–35</b> · <b class="bad" data-i18n="pm_r">紅 &gt;35</b></p></div>
+          </div>
+        </article>
+
+        <article class="card stat" data-name="pm1 particles" data-pages="dashboard particles">
+          <div class="card-head"><h3>PM1</h3><span class="chip" data-i18n="now">Now</span></div>
+          <div class="stat-row">
+            <div class="ico pink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4a5 5 0 0 1 5 5c0 4-5 9-5 9s-5-5-5-9a5 5 0 0 1 5-5z"/></svg></div>
+            <div><div class="big"><span id="pm1">--</span><small>µg/m³</small></div><div class="sub">PM1</div></div>
+          </div>
+        </article>
+
+        <article class="card stat" data-name="pm10 particles" data-pages="dashboard particles">
+          <div class="card-head"><h3>PM10</h3><span class="chip" data-i18n="now">Now</span></div>
+          <div class="stat-row">
+            <div class="ico purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 8h10l-1 11H8L7 8z"/><path d="M9 8V6h6v2"/></svg></div>
+            <div><div class="big"><span id="pm10">--</span><small>µg/m³</small></div><div class="sub">PM10</div></div>
+          </div>
+        </article>
+
+        <article class="card span2" data-name="co2 trend" data-pages="dashboard">
+          <div class="card-head"><h3>CO2</h3><span class="chip" data-i18n="live">Live</span></div>
+          <div class="split">
+            <div><b id="co2Now">--</b><span data-i18n="current">Current</span> <em id="co2Delta" class="up"></em></div>
+            <div><b id="co2Prev">--</b><span data-i18n="previous">Previous sample</span></div>
+          </div>
+          <canvas class="trend" id="trend"></canvas>
+        </article>
+
+        <article class="card span2 donut" data-name="pm particles donut" data-pages="dashboard particles">
+          <div class="card-head"><h3 data-i18n="nav_particles">Particles</h3><span class="chip" data-i18n="now">Now</span></div>
+          <div class="donut-body">
+            <div class="ring" id="ring">
+              <div class="hole"><em data-i18n="total">Total</em><b id="pmSum">--</b><em>µg/m³</em></div>
+            </div>
+            <ul class="legend">
+              <li><i class="sw" style="background:#5b7cfa"></i>PM1<b id="l1">--</b></li>
+              <li><i class="sw" style="background:#3dbe8a"></i>PM2.5<b id="l2">--</b></li>
+              <li><i class="sw" style="background:#f0718a"></i>PM10<b id="l3">--</b></li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="card span2 weather" data-name="weather" data-pages="dashboard">
+          <div class="card-head"><button class="place-pin" id="weatherPlace" type="button" title="">--</button><span class="chip" data-i18n="weather_title">天氣</span></div>
+          <div class="weather-pick">
+            <select id="weatherArea" data-i18n-aria="weather_area" aria-label="Area"></select>
+            <select id="weatherDistrict" data-i18n-aria="weather_district" aria-label="District"></select>
+          </div>
+          <div class="weather-main">
+            <img id="weatherIcon" alt="" hidden>
+            <div>
+              <div class="big"><span id="weatherTemp">--</span><small>°C</small></div>
+              <div class="sub" id="weatherDesc" data-i18n="weather_wait">正在讀取天文台…</div>
+            </div>
+          </div>
+          <div class="weather-facts">
+            <div><span data-i18n="weather_hum">濕度</span><b id="weatherHum">--</b></div>
+            <div><span data-i18n="weather_rain">雨量</span><b id="weatherRain">--</b></div>
+            <div><span data-i18n="weather_uv">紫外線</span><b id="weatherUv">--</b></div>
+          </div>
+          <p class="note" id="weatherWhen"></p>
+          <p class="note" id="weatherLoc"></p>
+          <p class="weather-warn" id="weatherWarn" hidden></p>
+        </article>
+
+        <article class="card tip" data-name="class tip" data-pages="dashboard ai">
+          <div class="card-head"><h3 data-i18n="tip_title">同學可以做的空氣好事</h3><span class="chip" id="tipChip">值班中</span></div>
+          <p class="lead" id="tipHeadline" data-i18n="tip_wait">正在看課室空氣…</p>
+          <ul id="tipActions" class="alert-list"></ul>
+          <p class="note" id="tipWhen" data-i18n="tip_note">值班助手看到變化時會改這張卡。</p>
+        </article>
+
+        <article class="card wide off" data-name="gnss" data-pages="gnss">
+          <div class="card-head"><h3>GNSS</h3><span class="chip" data-i18n="now">Now</span></div>
+          <div class="big" id="gnssBig">--</div>
+          <p class="note" id="gnssDetail" data-i18n="gnss_wait">等待定位</p>
+        </article>
+
+        <article class="card wide off" data-name="device" data-pages="device">
+          <div class="card-head"><h3 data-i18n="nav_device">Device</h3><span class="chip" data-i18n="now">Now</span></div>
+          <div class="big" id="devSsid">--</div>
+          <p class="note" id="devDetail">--</p>
+        </article>
+
+        <article class="card wide off" data-name="ai advice" data-pages="ai">
+          <div class="card-head"><h3 data-i18n="duty_title">值班助手</h3><span class="chip" id="aiChip">值班中</span></div>
+          <button id="analyze" class="primary" type="button" data-i18n="look_now">現在就看一次</button>
+          <p class="note" id="dutyNote" data-i18n="duty_wait">正在看這間課室。</p>
+          <div id="verdict" class="verdict" data-i18n="verdict_none">尚未分析</div>
+          <p id="aiSummary" data-i18n="duty_blurb">值班助手會自己看 CO2、TVOC、甲醛、PM2.5 和光照，告訴老師和同學現在適不適合留在這間課室。</p>
+          <ul id="aiAdvice" class="alert-list"></ul>
+          <p class="note" id="aiWhen" data-i18n="duty_when">伺服器開著就會自己看。</p>
+          <p class="note" id="aiSchedule" data-i18n="duty_schedule">空氣跨過門檻時會立刻回饋。情況平穩時，約每 4 小時再看一次。</p>
+        </article>
+
+        <article class="card wide off" data-name="ai chat" data-pages="ai">
+          <div class="card-head"><h3 data-i18n="chat_title">問值班助手</h3><span class="chip" data-i18n="chat_chip">問答</span></div>
+          <div class="chat-log" id="chatLog">
+            <div class="bubble bot" id="chatHello" data-i18n="chat_hello">老師和同學都可以問我。可以問現在適不適合上課、要先做什麼，或剛剛為什麼變成這個結論。</div>
+          </div>
+          <form class="chat-form" id="chatForm">
+            <input id="chatInput" type="text" maxlength="500" autocomplete="off" placeholder="例如：現在還能不能繼續上課？" data-i18n-placeholder="chat_ph" />
+            <button class="primary" type="submit" data-i18n="send">送出</button>
+          </form>
+        </article>
+
+        <article class="card wide off" data-name="alerts" data-pages="alerts">
+          <div class="card-head"><h3 data-i18n="nav_alerts">Alerts</h3><span class="chip" id="alertChip">Alarms 0</span></div>
+          <ul class="alert-list" id="alertList"><li data-i18n="no_alarm">目前沒有超標</li></ul>
+        </article>
+      </div>
+      <pre class="raw" id="raw"></pre>
+    </div>
+  </div>
+</div>
+<script>
+const ipInput = document.getElementById("ip");
+const savedIp = localStorage.getItem("airsence-ip");
+ipInput.value = (!savedIp || savedIp === "10.118.131.227" || savedIp === "172.20.10.6") ? "192.168.50.86" : savedIp;
+const samples = [];
+let timer = 0;
+let lang = "en";
+let lastLive = null;
+let lastDuty = null;
+const I18N = {
+  en: {
+    nav_dashboard: "Dashboard", nav_air: "Air", nav_particles: "Particles", nav_light: "Light", nav_gnss: "GNSS", nav_device: "Devices", nav_duty: "Duty", nav_alerts: "Alerts",
+    title_summary: "Overall Summary", dev_mode: "Dev Mode", search: "Search", ip_label: "ESP32 IP", actions: "Actions", add_dashboard: "Add Dashboard",
+    now: "Now", live: "Live", current: "Current", previous: "Previous sample", now_sample: "Now", prev_sample: "Previous", total: "Total",
+    co2_g: "Green ≤700", co2_y: "Yellow 701–1000", co2_r: "Red >1000",
+    tvoc_g: "Green ≤420", tvoc_y: "Yellow 421–600", tvoc_r: "Red >600",
+    hcho_g: "Green ≤70", hcho_y: "Yellow 71–100", hcho_r: "Red >100", hcho_name: "Formaldehyde", hcho_chart: "Formaldehyde",
+    hcho_note: "Green ≤70, yellow 71–100, red >100 µg/m³. The red dashed line is 100.",
+    pm_g: "Green ≤24", pm_y: "Yellow 25–35", pm_r: "Red >35",
+    temp: "Temperature", hum: "Humidity", light_sensor: "Light sensor",
+    tip_title: "Something classmates can do", tip_wait: "Watching the classroom air…", tip_note: "The duty assistant updates this card when the air changes.", tip_updated: "Suggestion updated",
+    gnss_wait: "Waiting for a fix", gnss_fix: "GNSS {pos} · sat {sats}", gnss_nofix: "GNSS sat {sats} · no fix", gnss_sats: "Satellites {sats}", gnss_locked: "Fixed · {sats} satellites", gnss_sky: "The antenna has not seen the sky yet, so there is no position.",
+    duty_title: "Duty assistant", look_now: "Check now", looking: "Checking…", duty_wait: "Watching this classroom.", verdict_none: "Not checked yet",
+    duty_blurb: "The duty assistant watches CO2, TVOC, formaldehyde, PM2.5 and light, and says whether students should stay.",
+    duty_when: "It keeps watching while this server is open.", duty_schedule: "It writes a new note when a level crosses a threshold. If nothing changes, it looks again about every 4 hours.",
+    chat_title: "Ask the duty assistant", chat_chip: "Chat", chat_hello: "Teachers and students can ask whether class should continue, what to do first, or why the last conclusion changed.",
+    chat_ph: "For example: can class continue?", send: "Send",
+    offline_link: "Disconnected", no_alarm: "Nothing is over the limit", alarms: "Alarms",
+    alarm_tvoc: "TVOC {v} µg/m³, over 600", alarm_hcho: "Formaldehyde {v} µg/m³, over 100", alarm_co2: "CO2 {v} ppm, over 1000", alarm_pm: "PM2.5 {v} µg/m³, over 35",
+    need_key: "Add the API key in dashboard/secrets.ps1.", offline_device: "The classroom device is not reachable. I will keep trying.", thinking: "Reading the classroom now. A note will appear in a moment.",
+    saw_now: "Just noticed: ", saw_last: "Last change: ", stable: "No threshold was crossed. This is the scheduled check.", forced: "This is the check you just requested.", boot: "Duty started. This is the current classroom note.", duty_error: "That note did not save. I will try again.", watching: "Still watching. A new note appears when the air changes.",
+    band_ok: "good", band_mid: "caution", band_bad: "unsuitable", band_wait: "no reading", change: "{metric} from {from} to {to}",
+    last_feedback: "Last note {time}", last_check: " · Checked {time}", last_update: "Updated {time}",
+    duty_fail: "The duty assistant is not available right now.", chat_looking: "Reading the classroom…", chat_retry: "No answer. Try again.", chat_down: "Cannot reach the duty assistant. Open this page at http://127.0.0.1:8765/ .",
+    chip_on: "On duty", chip_look: "Checking", chip_off: "Offline", chip_key: "No key", verdict_ok: "Suitable", verdict_mid: "Fair", verdict_bad: "Not advised", lang_more: "More",
+    weather_title: "Weather", weather_hum: "Humidity", weather_rain: "Rain", weather_uv: "UV", weather_wait: "Reading the Observatory…", weather_fail: "Weather is unavailable.", weather_station: "Station: {name}", weather_area: "Area", weather_district: "District", weather_here: "My location", weather_auto: "Automatic",
+    weather_loc_wait: "Finding the station nearest to you…", weather_loc_off: "Location is off, so this is Observatory Headquarters. Click the place at the top left of the weather card to try again.", weather_loc_far: "You are outside this Hong Kong report, so this is Observatory Headquarters."
+  },
+  "zh-Hant": {
+    nav_dashboard: "總覽", nav_air: "空氣", nav_particles: "粒子", nav_light: "光線", nav_gnss: "GNSS", nav_device: "裝置", nav_duty: "值班", nav_alerts: "警報",
+    title_summary: "課室總覽", dev_mode: "開發模式", search: "搜尋", ip_label: "ESP32 IP", actions: "操作", add_dashboard: "新增畫面",
+    now: "現在", live: "即時", current: "目前", previous: "上一個樣本", now_sample: "現在", prev_sample: "上一個樣本", total: "合計",
+    co2_g: "綠 ≤700", co2_y: "黃 701–1000", co2_r: "紅 >1000",
+    tvoc_g: "綠 ≤420", tvoc_y: "黃 421–600", tvoc_r: "紅 >600",
+    hcho_g: "綠 ≤70", hcho_y: "黃 71–100", hcho_r: "紅 >100", hcho_name: "甲醛", hcho_chart: "甲醛",
+    hcho_note: "綠 ≤70、黃 71–100、紅 >100 µg/m³。紅色虛線是 100。",
+    pm_g: "綠 ≤24", pm_y: "黃 25–35", pm_r: "紅 >35",
+    temp: "溫度", hum: "濕度", light_sensor: "光照感測",
+    tip_title: "同學可以做的空氣好事", tip_wait: "正在看課室空氣…", tip_note: "值班助手看到變化時會改這張卡。", tip_updated: "已更新同學建議",
+    gnss_wait: "等待定位", gnss_fix: "GNSS {pos} · 衛星 {sats}", gnss_nofix: "GNSS 衛星 {sats} · 未定位", gnss_sats: "衛星 {sats}", gnss_locked: "已定位 · {sats} 顆衛星", gnss_sky: "天線還沒對到天空，所以還沒有座標",
+    duty_title: "值班助手", look_now: "現在就看一次", looking: "正在看…", duty_wait: "正在看這間課室。", verdict_none: "尚未分析",
+    duty_blurb: "值班助手會自己看 CO2、TVOC、甲醛、PM2.5 和光照，告訴老師和同學現在適不適合留在這間課室。",
+    duty_when: "伺服器開著就會自己看。", duty_schedule: "空氣跨過門檻時會立刻回饋。情況平穩時，約每 4 小時再看一次。",
+    chat_title: "問值班助手", chat_chip: "問答", chat_hello: "老師和同學都可以問我。可以問現在適不適合上課、要先做什麼，或剛剛為什麼變成這個結論。",
+    chat_ph: "例如：現在還能不能繼續上課？", send: "送出",
+    offline_link: "未連接", no_alarm: "目前沒有超標", alarms: "警報",
+    alarm_tvoc: "TVOC {v} µg/m³，超過 600", alarm_hcho: "甲醛 {v} µg/m³，超過 100", alarm_co2: "CO2 {v} ppm，超過 1000", alarm_pm: "PM2.5 {v} µg/m³，超過 35",
+    need_key: "請把 API key 填進 dashboard/secrets.ps1。", offline_device: "暫時連不到課室裝置，我會繼續試。", thinking: "正在看現在的課室，稍等就會寫上回饋。",
+    saw_now: "剛剛看到：", saw_last: "上一輪看到：", stable: "情況沒有跨過門檻，這是定時再看的回饋。", forced: "這是剛剛再看一次的回饋。", boot: "開始值班，這是現在的課室回饋。", duty_error: "這次回饋沒有寫成，我會再試。", watching: "持續看著這間課室。空氣一有變化就會寫上回饋。",
+    band_ok: "適合", band_mid: "要留意", band_bad: "不適合", band_wait: "暫時沒有讀數", change: "{metric}從{from}變成{to}",
+    last_feedback: "上次回饋 {time}", last_check: " · 最近檢查 {time}", last_update: "上次更新 {time}",
+    duty_fail: "暫時讀不到值班助手。", chat_looking: "正在看課室數據…", chat_retry: "沒有回答，請再試一次。", chat_down: "連不到值班助手。請用 http://127.0.0.1:8765/ 打開這個頁面。",
+    chip_on: "值班中", chip_look: "正在看", chip_off: "未連到", chip_key: "未設定", verdict_ok: "適合", verdict_mid: "尚可", verdict_bad: "不建議", lang_more: "更多",
+    weather_title: "天氣", weather_hum: "濕度", weather_rain: "雨量", weather_uv: "紫外線", weather_wait: "正在讀取天文台…", weather_fail: "暫時讀不到天氣。", weather_station: "測站：{name}", weather_area: "區域", weather_district: "地區", weather_here: "我的位置", weather_auto: "自動",
+    weather_loc_wait: "正在用你的位置找最近測站…", weather_loc_off: "未取得位置，所以顯示天文台總部。點天氣卡左上角地名可再試。", weather_loc_far: "你不在本港報告範圍，所以顯示天文台總部。"
+  },
+  "zh-Hans": {
+    nav_dashboard: "总览", nav_air: "空气", nav_particles: "颗粒", nav_light: "光线", nav_gnss: "GNSS", nav_device: "装置", nav_duty: "值班", nav_alerts: "警报",
+    title_summary: "课室总览", dev_mode: "开发模式", search: "搜索", ip_label: "ESP32 IP", actions: "操作", add_dashboard: "新增画面",
+    now: "现在", live: "实时", current: "目前", previous: "上一个样本", now_sample: "现在", prev_sample: "上一个样本", total: "合计",
+    co2_g: "绿 ≤700", co2_y: "黄 701–1000", co2_r: "红 >1000",
+    tvoc_g: "绿 ≤420", tvoc_y: "黄 421–600", tvoc_r: "红 >600",
+    hcho_g: "绿 ≤70", hcho_y: "黄 71–100", hcho_r: "红 >100", hcho_name: "甲醛", hcho_chart: "甲醛",
+    hcho_note: "绿 ≤70、黄 71–100、红 >100 µg/m³。红色虚线是 100。",
+    pm_g: "绿 ≤24", pm_y: "黄 25–35", pm_r: "红 >35",
+    temp: "温度", hum: "湿度", light_sensor: "光照传感",
+    tip_title: "同学可以做的空气好事", tip_wait: "正在看课室空气…", tip_note: "值班助手看到变化时会改这张卡。", tip_updated: "已更新同学建议",
+    gnss_wait: "等待定位", gnss_fix: "GNSS {pos} · 卫星 {sats}", gnss_nofix: "GNSS 卫星 {sats} · 未定位", gnss_sats: "卫星 {sats}", gnss_locked: "已定位 · {sats} 颗卫星", gnss_sky: "天线还没对到天空，所以还没有坐标",
+    duty_title: "值班助手", look_now: "现在就看一次", looking: "正在看…", duty_wait: "正在看这间课室。", verdict_none: "尚未分析",
+    duty_blurb: "值班助手会自己看 CO2、TVOC、甲醛、PM2.5 和光照，告诉老师和同学现在适不适合留在这间课室。",
+    duty_when: "服务器开着就会自己看。", duty_schedule: "空气跨过门槛时会立刻回馈。情况平稳时，约每 4 小时再看一次。",
+    chat_title: "问值班助手", chat_chip: "问答", chat_hello: "老师和同学都可以问我。可以问现在适不适合上课、要先做什么，或刚刚为什么变成这个结论。",
+    chat_ph: "例如：现在还能不能继续上课？", send: "送出",
+    offline_link: "未连接", no_alarm: "目前没有超标", alarms: "警报",
+    alarm_tvoc: "TVOC {v} µg/m³，超过 600", alarm_hcho: "甲醛 {v} µg/m³，超过 100", alarm_co2: "CO2 {v} ppm，超过 1000", alarm_pm: "PM2.5 {v} µg/m³，超过 35",
+    need_key: "请把 API key 填进 dashboard/secrets.ps1。", offline_device: "暂时连不到课室装置，我会继续试。", thinking: "正在看现在的课室，稍等就会写上回馈。",
+    saw_now: "刚刚看到：", saw_last: "上一轮看到：", stable: "情况没有跨过门槛，这是定时再看的回馈。", forced: "这是刚刚再看一次的回馈。", boot: "开始值班，这是现在的课室回馈。", duty_error: "这次回馈没有写成，我会再试。", watching: "持续看着这间课室。空气一有变化就会写上回馈。",
+    band_ok: "适合", band_mid: "要留意", band_bad: "不适合", band_wait: "暂时没有读数", change: "{metric}从{from}变成{to}",
+    last_feedback: "上次回馈 {time}", last_check: " · 最近检查 {time}", last_update: "上次更新 {time}",
+    duty_fail: "暂时读不到值班助手。", chat_looking: "正在看课室数据…", chat_retry: "没有回答，请再试一次。", chat_down: "连不到值班助手。请用 http://127.0.0.1:8765/ 打开这个页面。",
+    chip_on: "值班中", chip_look: "正在看", chip_off: "未连到", chip_key: "未设定", verdict_ok: "适合", verdict_mid: "尚可", verdict_bad: "不建议", lang_more: "更多",
+    weather_title: "天气", weather_hum: "湿度", weather_rain: "雨量", weather_uv: "紫外线", weather_wait: "正在读取天文台…", weather_fail: "暂时读不到天气。", weather_station: "测站：{name}", weather_area: "区域", weather_district: "地区", weather_here: "我的位置", weather_auto: "自动",
+    weather_loc_wait: "正在用你的位置找最近测站…", weather_loc_off: "未取得位置，所以显示天文台总部。点天气卡左上角地名可再试。", weather_loc_far: "你不在本港报告范围，所以显示天文台总部。"
+  }
+};
+const LANG_META = [
+  ["zh-Hant", "繁體中文", "zh-HK"], ["zh-Hans", "简体中文", "zh-CN"], ["en", "English", "en-US"],
+  ["es", "Español", "es"], ["fr", "Français", "fr"], ["de", "Deutsch", "de"], ["pt", "Português", "pt"],
+  ["it", "Italiano", "it"], ["nl", "Nederlands", "nl"], ["pl", "Polski", "pl"], ["uk", "Українська", "uk"],
+  ["ru", "Русский", "ru"], ["sv", "Svenska", "sv"], ["da", "Dansk", "da"], ["nb", "Norsk", "nb"],
+  ["fi", "Suomi", "fi"], ["cs", "Čeština", "cs"], ["ro", "Română", "ro"], ["hu", "Magyar", "hu"],
+  ["el", "Ελληνικά", "el"], ["tr", "Türkçe", "tr"], ["ar", "العربية", "ar"], ["he", "עברית", "he"],
+  ["fa", "فارسی", "fa"], ["hi", "हिन्दी", "hi"], ["bn", "বাংলা", "bn"], ["ur", "اردو", "ur"],
+  ["ta", "தமிழ்", "ta"], ["ja", "日本語", "ja"], ["ko", "한국어", "ko"], ["vi", "Tiếng Việt", "vi"],
+  ["th", "ไทย", "th"], ["id", "Bahasa Indonesia", "id"], ["ms", "Bahasa Melayu", "ms"],
+  ["fil", "Filipino", "fil"], ["sw", "Kiswahili", "sw"]
+];
+const RTL_LANG = { ar: 1, he: 1, fa: 1, ur: 1 };
+function detectLang() {
+  const saved = localStorage.getItem("airsence-lang");
+  if (saved && LANG_META.some((item) => item[0] === saved)) return saved;
+  const name = (navigator.language || "").toLowerCase();
+  if (name.startsWith("zh")) {
+    if (name.includes("hans") || name.includes("cn") || name.includes("sg")) return "zh-Hans";
+    return "zh-Hant";
+  }
+  const base = name.split("-")[0];
+  const alias = { nb: "nb", nn: "nb", no: "nb", tl: "fil", in: "id", iw: "he" };
+  const code = alias[base] || base;
+  if (LANG_META.some((item) => item[0] === code)) return code;
+  return "en";
+}
+lang = detectLang();
+function cover(partial) { return Object.assign({}, I18N.en, partial); }
+Object.assign(I18N, {
+es: cover({
+  nav_dashboard: "Panel", nav_air: "Aire", nav_particles: "Partículas", nav_light: "Luz", nav_gnss: "GNSS", nav_device: "Dispositivos", nav_duty: "Turno", nav_alerts: "Alertas", lang_more: "Más",
+  title_summary: "Resumen del aula", dev_mode: "Modo dev", search: "Buscar", actions: "Acciones", add_dashboard: "Añadir panel",
+  now: "Ahora", live: "En vivo", current: "Actual", previous: "Muestra anterior", now_sample: "Ahora", prev_sample: "Anterior", total: "Total",
+  co2_g: "Verde ≤700", co2_y: "Amarillo 701–1000", co2_r: "Rojo >1000", tvoc_g: "Verde ≤420", tvoc_y: "Amarillo 421–600", tvoc_r: "Rojo >600",
+  hcho_g: "Verde ≤70", hcho_y: "Amarillo 71–100", hcho_r: "Rojo >100", hcho_name: "Formaldehído", hcho_chart: "Formaldehído",
+  hcho_note: "Verde ≤70, amarillo 71–100, rojo >100 µg/m³. La línea roja marca 100.",
+  pm_g: "Verde ≤24", pm_y: "Amarillo 25–35", pm_r: "Rojo >35", temp: "Temperatura", hum: "Humedad", light_sensor: "Sensor de luz",
+  tip_title: "Algo que puede hacer la clase", tip_wait: "Mirando el aire del aula…", tip_note: "El asistente actualiza esta tarjeta cuando cambia el aire.", tip_updated: "Sugerencia actualizada",
+  gnss_wait: "Esperando ubicación", gnss_fix: "GNSS {pos} · sat {sats}", gnss_nofix: "GNSS sat {sats} · sin ubicación", gnss_sats: "Satélites {sats}", gnss_locked: "Ubicado · {sats} satélites", gnss_sky: "La antena aún no ve el cielo, así que no hay posición.",
+  duty_title: "Asistente de turno", look_now: "Revisar ahora", looking: "Revisando…", duty_wait: "Vigilando esta aula.", verdict_none: "Sin análisis",
+  duty_blurb: "El asistente mira CO2, TVOC, formaldehído, PM2.5 y luz, y dice si los alumnos deben quedarse.",
+  duty_when: "Sigue mirando mientras este servidor está abierto.", duty_schedule: "Escribe una nota cuando un valor cruza un límite. Si no cambia, vuelve a mirar cada 4 horas.",
+  chat_title: "Preguntar al asistente", chat_chip: "Chat", chat_hello: "Profesores y alumnos pueden preguntar si la clase puede seguir, qué hacer primero o por qué cambió la conclusión.",
+  chat_ph: "Por ejemplo: ¿puede seguir la clase?", send: "Enviar", offline_link: "Sin conexión", no_alarm: "Nada supera el límite", alarms: "Alertas",
+  alarm_tvoc: "TVOC {v} µg/m³, por encima de 600", alarm_hcho: "Formaldehído {v} µg/m³, por encima de 100", alarm_co2: "CO2 {v} ppm, por encima de 1000", alarm_pm: "PM2.5 {v} µg/m³, por encima de 35",
+  need_key: "Añade la clave API en dashboard/secrets.ps1.", offline_device: "No llego al aparato del aula. Seguiré intentando.", thinking: "Leyendo el aula. La nota aparecerá en un momento.",
+  saw_now: "Acabo de ver: ", saw_last: "Último cambio: ", stable: "Ningún valor cruzó el límite. Esta es la revisión programada.", forced: "Esta es la revisión que acabas de pedir.", boot: "El turno empezó. Esta es la nota actual del aula.", duty_error: "Esa nota no se guardó. Lo intentaré de nuevo.", watching: "Sigo mirando. Habrá una nota nueva cuando cambie el aire.",
+  band_ok: "bien", band_mid: "precaución", band_bad: "no adecuado", band_wait: "sin lectura", change: "{metric} de {from} a {to}",
+  last_feedback: "Última nota {time}", last_check: " · Revisado {time}", last_update: "Actualizado {time}",
+  duty_fail: "El asistente no está disponible ahora.", chat_looking: "Leyendo el aula…", chat_retry: "Sin respuesta. Inténtalo de nuevo.", chat_down: "No llego al asistente. Abre esta página en http://127.0.0.1:8765/ .",
+  chip_on: "De turno", chip_look: "Revisando", chip_off: "Sin enlace", chip_key: "Sin clave", verdict_ok: "Adecuado", verdict_mid: "Aceptable", verdict_bad: "No recomendado"
+}),
+fr: cover({
+  nav_dashboard: "Tableau", nav_air: "Air", nav_particles: "Particules", nav_light: "Lumière", nav_gnss: "GNSS", nav_device: "Appareils", nav_duty: "Veille", nav_alerts: "Alertes", lang_more: "Plus",
+  title_summary: "Résumé de la classe", dev_mode: "Mode dev", search: "Rechercher", actions: "Actions", add_dashboard: "Ajouter un tableau",
+  now: "Maintenant", live: "Direct", current: "Actuel", previous: "Échantillon précédent", now_sample: "Maintenant", prev_sample: "Précédent", total: "Total",
+  co2_g: "Vert ≤700", co2_y: "Jaune 701–1000", co2_r: "Rouge >1000", tvoc_g: "Vert ≤420", tvoc_y: "Jaune 421–600", tvoc_r: "Rouge >600",
+  hcho_g: "Vert ≤70", hcho_y: "Jaune 71–100", hcho_r: "Rouge >100", hcho_name: "Formaldéhyde", hcho_chart: "Formaldéhyde",
+  hcho_note: "Vert ≤70, jaune 71–100, rouge >100 µg/m³. Le trait rouge indique 100.",
+  pm_g: "Vert ≤24", pm_y: "Jaune 25–35", pm_r: "Rouge >35", temp: "Température", hum: "Humidité", light_sensor: "Capteur de lumière",
+  tip_title: "Un geste pour la classe", tip_wait: "Observation de l’air de la classe…", tip_note: "L’assistant met à jour cette carte quand l’air change.", tip_updated: "Suggestion mise à jour",
+  gnss_wait: "En attente de position", gnss_fix: "GNSS {pos} · sat {sats}", gnss_nofix: "GNSS sat {sats} · pas de position", gnss_sats: "Satellites {sats}", gnss_locked: "Position connue · {sats} satellites", gnss_sky: "L’antenne ne voit pas encore le ciel, donc pas de position.",
+  duty_title: "Assistant de veille", look_now: "Vérifier maintenant", looking: "Vérification…", duty_wait: "Surveillance de cette classe.", verdict_none: "Pas encore analysé",
+  duty_blurb: "L’assistant suit le CO2, les COVT, le formaldéhyde, les PM2.5 et la lumière, et dit si les élèves peuvent rester.",
+  duty_when: "Il continue tant que ce serveur est ouvert.", duty_schedule: "Il écrit une note quand une valeur franchit un seuil. Sans changement, il revérifie environ toutes les 4 heures.",
+  chat_title: "Demander à l’assistant", chat_chip: "Discussion", chat_hello: "Les enseignants et les élèves peuvent demander si le cours peut continuer, quoi faire d’abord, ou pourquoi la conclusion a changé.",
+  chat_ph: "Par exemple : le cours peut-il continuer ?", send: "Envoyer", offline_link: "Déconnecté", no_alarm: "Aucun dépassement", alarms: "Alertes",
+  alarm_tvoc: "COVT {v} µg/m³, au-dessus de 600", alarm_hcho: "Formaldéhyde {v} µg/m³, au-dessus de 100", alarm_co2: "CO2 {v} ppm, au-dessus de 1000", alarm_pm: "PM2.5 {v} µg/m³, au-dessus de 35",
+  need_key: "Ajoutez la clé API dans dashboard/secrets.ps1.", offline_device: "L’appareil de la classe ne répond pas. Je réessaie.", thinking: "Lecture de la classe. La note arrive dans un instant.",
+  saw_now: "Je viens de voir : ", saw_last: "Dernier changement : ", stable: "Aucun seuil franchi. Ceci est le contrôle prévu.", forced: "Ceci est le contrôle que vous venez de demander.", boot: "La veille a commencé. Voici la note actuelle.", duty_error: "Cette note n’a pas été enregistrée. Je réessaie.", watching: "Je continue. Une nouvelle note apparaît si l’air change.",
+  band_ok: "bon", band_mid: "prudence", band_bad: "inadapté", band_wait: "pas de mesure", change: "{metric} de {from} à {to}",
+  last_feedback: "Dernière note {time}", last_check: " · Vérifié {time}", last_update: "Mis à jour {time}",
+  duty_fail: "L’assistant n’est pas disponible.", chat_looking: "Lecture de la classe…", chat_retry: "Pas de réponse. Réessayez.", chat_down: "Assistant injoignable. Ouvrez cette page sur http://127.0.0.1:8765/ .",
+  chip_on: "En veille", chip_look: "Vérification", chip_off: "Hors ligne", chip_key: "Pas de clé", verdict_ok: "Adapté", verdict_mid: "Acceptable", verdict_bad: "Déconseillé"
+}),
+de: cover({
+  nav_dashboard: "Übersicht", nav_air: "Luft", nav_particles: "Partikel", nav_light: "Licht", nav_gnss: "GNSS", nav_device: "Geräte", nav_duty: "Dienst", nav_alerts: "Alarme", lang_more: "Mehr",
+  title_summary: "Klassenzimmer", dev_mode: "Entwicklermodus", search: "Suchen", actions: "Aktionen", add_dashboard: "Übersicht hinzufügen",
+  now: "Jetzt", live: "Live", current: "Aktuell", previous: "Vorherige Probe", now_sample: "Jetzt", prev_sample: "Vorher", total: "Gesamt",
+  co2_g: "Grün ≤700", co2_y: "Gelb 701–1000", co2_r: "Rot >1000", tvoc_g: "Grün ≤420", tvoc_y: "Gelb 421–600", tvoc_r: "Rot >600",
+  hcho_g: "Grün ≤70", hcho_y: "Gelb 71–100", hcho_r: "Rot >100", hcho_name: "Formaldehyd", hcho_chart: "Formaldehyd",
+  hcho_note: "Grün ≤70, gelb 71–100, rot >100 µg/m³. Die rote Linie liegt bei 100.",
+  pm_g: "Grün ≤24", pm_y: "Gelb 25–35", pm_r: "Rot >35", temp: "Temperatur", hum: "Luftfeuchte", light_sensor: "Lichtsensor",
+  tip_title: "Etwas für die Klasse", tip_wait: "Die Klassenluft wird gelesen…", tip_note: "Der Assistent aktualisiert diese Karte, wenn sich die Luft ändert.", tip_updated: "Hinweis aktualisiert",
+  gnss_wait: "Warte auf Standort", gnss_fix: "GNSS {pos} · Sat {sats}", gnss_nofix: "GNSS Sat {sats} · kein Standort", gnss_sats: "Satelliten {sats}", gnss_locked: "Standort bekannt · {sats} Satelliten", gnss_sky: "Die Antenne sieht den Himmel noch nicht, daher kein Standort.",
+  duty_title: "Dienstassistent", look_now: "Jetzt prüfen", looking: "Prüfe…", duty_wait: "Dieses Klassenzimmer wird beobachtet.", verdict_none: "Noch keine Prüfung",
+  duty_blurb: "Der Assistent liest CO2, TVOC, Formaldehyd, PM2.5 und Licht und sagt, ob die Klasse bleiben kann.",
+  duty_when: "Er bleibt aktiv, solange dieser Server offen ist.", duty_schedule: "Eine Notiz entsteht, wenn ein Wert eine Grenze überschreitet. Sonst prüft er etwa alle 4 Stunden neu.",
+  chat_title: "Den Assistenten fragen", chat_chip: "Chat", chat_hello: "Lehrkräfte und Schüler können fragen, ob der Unterricht weitergehen kann, was zuerst zu tun ist, oder warum sich das Urteil geändert hat.",
+  chat_ph: "Zum Beispiel: Kann der Unterricht weitergehen?", send: "Senden", offline_link: "Getrennt", no_alarm: "Nichts über dem Grenzwert", alarms: "Alarme",
+  alarm_tvoc: "TVOC {v} µg/m³, über 600", alarm_hcho: "Formaldehyd {v} µg/m³, über 100", alarm_co2: "CO2 {v} ppm, über 1000", alarm_pm: "PM2.5 {v} µg/m³, über 35",
+  need_key: "Trage den API-Schlüssel in dashboard/secrets.ps1 ein.", offline_device: "Das Klassengerät antwortet nicht. Ich versuche es weiter.", thinking: "Ich lese das Klassenzimmer. Die Notiz kommt gleich.",
+  saw_now: "Gerade gesehen: ", saw_last: "Letzte Änderung: ", stable: "Keine Grenze überschritten. Das ist die geplante Prüfung.", forced: "Das ist die Prüfung, die du gerade angefordert hast.", boot: "Der Dienst hat begonnen. Das ist die aktuelle Notiz.", duty_error: "Diese Notiz wurde nicht gespeichert. Ich versuche es erneut.", watching: "Ich beobachte weiter. Eine neue Notiz kommt, wenn sich die Luft ändert.",
+  band_ok: "gut", band_mid: "Vorsicht", band_bad: "ungeeignet", band_wait: "keine Messung", change: "{metric} von {from} nach {to}",
+  last_feedback: "Letzte Notiz {time}", last_check: " · Geprüft {time}", last_update: "Aktualisiert {time}",
+  duty_fail: "Der Assistent ist gerade nicht erreichbar.", chat_looking: "Ich lese das Klassenzimmer…", chat_retry: "Keine Antwort. Bitte erneut versuchen.", chat_down: "Assistent nicht erreichbar. Öffne diese Seite unter http://127.0.0.1:8765/ .",
+  chip_on: "Im Dienst", chip_look: "Prüft", chip_off: "Offline", chip_key: "Kein Schlüssel", verdict_ok: "Geeignet", verdict_mid: "Noch okay", verdict_bad: "Nicht empfohlen"
+}),
+pt: cover({
+  nav_dashboard: "Painel", nav_air: "Ar", nav_particles: "Partículas", nav_light: "Luz", nav_gnss: "GNSS", nav_device: "Dispositivos", nav_duty: "Plantão", nav_alerts: "Alertas", lang_more: "Mais",
+  title_summary: "Resumo da sala", dev_mode: "Modo dev", search: "Pesquisar", actions: "Ações", add_dashboard: "Adicionar painel",
+  now: "Agora", live: "Ao vivo", current: "Atual", previous: "Amostra anterior", now_sample: "Agora", prev_sample: "Anterior", total: "Total",
+  co2_g: "Verde ≤700", co2_y: "Amarelo 701–1000", co2_r: "Vermelho >1000", tvoc_g: "Verde ≤420", tvoc_y: "Amarelo 421–600", tvoc_r: "Vermelho >600",
+  hcho_g: "Verde ≤70", hcho_y: "Amarelo 71–100", hcho_r: "Vermelho >100", hcho_name: "Formaldeído", hcho_chart: "Formaldeído",
+  hcho_note: "Verde ≤70, amarelo 71–100, vermelho >100 µg/m³. A linha vermelha marca 100.",
+  pm_g: "Verde ≤24", pm_y: "Amarelo 25–35", pm_r: "Vermelho >35", temp: "Temperatura", hum: "Humidade", light_sensor: "Sensor de luz",
+  tip_title: "Algo que a turma pode fazer", tip_wait: "A ler o ar da sala…", tip_note: "O assistente atualiza este cartão quando o ar muda.", tip_updated: "Sugestão atualizada",
+  gnss_wait: "À espera da localização", gnss_fix: "GNSS {pos} · sat {sats}", gnss_nofix: "GNSS sat {sats} · sem localização", gnss_sats: "Satélites {sats}", gnss_locked: "Localizado · {sats} satélites", gnss_sky: "A antena ainda não vê o céu, por isso não há posição.",
+  duty_title: "Assistente de plantão", look_now: "Ver agora", looking: "A verificar…", duty_wait: "A vigiar esta sala.", verdict_none: "Ainda sem análise",
+  duty_blurb: "O assistente lê CO2, TVOC, formaldeído, PM2.5 e luz, e diz se os alunos podem ficar.",
+  duty_when: "Continua enquanto este servidor estiver aberto.", duty_schedule: "Escreve uma nota quando um valor passa um limite. Se nada mudar, volta a ver cerca de cada 4 horas.",
+  chat_title: "Perguntar ao assistente", chat_chip: "Conversa", chat_hello: "Professores e alunos podem perguntar se a aula pode continuar, o que fazer primeiro ou porque a conclusão mudou.",
+  chat_ph: "Por exemplo: a aula pode continuar?", send: "Enviar", offline_link: "Desligado", no_alarm: "Nada acima do limite", alarms: "Alertas",
+  alarm_tvoc: "TVOC {v} µg/m³, acima de 600", alarm_hcho: "Formaldeído {v} µg/m³, acima de 100", alarm_co2: "CO2 {v} ppm, acima de 1000", alarm_pm: "PM2.5 {v} µg/m³, acima de 35",
+  need_key: "Adicione a chave API em dashboard/secrets.ps1.", offline_device: "Não chego ao aparelho da sala. Vou continuar a tentar.", thinking: "A ler a sala. A nota aparece já.",
+  saw_now: "Acabei de ver: ", saw_last: "Última mudança: ", stable: "Nenhum valor passou o limite. Esta é a revisão prevista.", forced: "Esta é a revisão que acabou de pedir.", boot: "O plantão começou. Esta é a nota atual.", duty_error: "Essa nota não foi guardada. Vou tentar de novo.", watching: "Continuo a vigiar. Há uma nota nova quando o ar mudar.",
+  band_ok: "bom", band_mid: "atenção", band_bad: "inadequado", band_wait: "sem leitura", change: "{metric} de {from} para {to}",
+  last_feedback: "Última nota {time}", last_check: " · Visto {time}", last_update: "Atualizado {time}",
+  duty_fail: "O assistente não está disponível agora.", chat_looking: "A ler a sala…", chat_retry: "Sem resposta. Tente outra vez.", chat_down: "Não chego ao assistente. Abra esta página em http://127.0.0.1:8765/ .",
+  chip_on: "De plantão", chip_look: "A verificar", chip_off: "Sem ligação", chip_key: "Sem chave", verdict_ok: "Adequado", verdict_mid: "Aceitável", verdict_bad: "Não recomendado"
+}),
+it: cover({
+  nav_dashboard: "Pannello", nav_air: "Aria", nav_particles: "Particelle", nav_light: "Luce", nav_gnss: "GNSS", nav_device: "Dispositivi", nav_duty: "Turno", nav_alerts: "Avvisi", lang_more: "Altro",
+  title_summary: "Riepilogo aula", dev_mode: "Modalità dev", search: "Cerca", actions: "Azioni", add_dashboard: "Aggiungi pannello",
+  now: "Ora", live: "Dal vivo", current: "Attuale", previous: "Campione precedente", now_sample: "Ora", prev_sample: "Precedente", total: "Totale",
+  co2_g: "Verde ≤700", co2_y: "Giallo 701–1000", co2_r: "Rosso >1000", tvoc_g: "Verde ≤420", tvoc_y: "Giallo 421–600", tvoc_r: "Rosso >600",
+  hcho_g: "Verde ≤70", hcho_y: "Giallo 71–100", hcho_r: "Rosso >100", hcho_name: "Formaldeide", hcho_chart: "Formaldeide",
+  hcho_note: "Verde ≤70, giallo 71–100, rosso >100 µg/m³. La linea rossa segna 100.",
+  pm_g: "Verde ≤24", pm_y: "Giallo 25–35", pm_r: "Rosso >35", temp: "Temperatura", hum: "Umidità", light_sensor: "Sensore di luce",
+  tip_title: "Un gesto per la classe", tip_wait: "Sto guardando l’aria dell’aula…", tip_note: "L’assistente aggiorna questa scheda quando l’aria cambia.", tip_updated: "Suggerimento aggiornato",
+  gnss_wait: "In attesa della posizione", gnss_fix: "GNSS {pos} · sat {sats}", gnss_nofix: "GNSS sat {sats} · nessuna posizione", gnss_sats: "Satelliti {sats}", gnss_locked: "Posizione nota · {sats} satelliti", gnss_sky: "L’antenna non vede ancora il cielo, quindi non c’è posizione.",
+  duty_title: "Assistente di turno", look_now: "Controlla ora", looking: "Controllo…", duty_wait: "Sto osservando questa aula.", verdict_none: "Non ancora analizzato",
+  duty_blurb: "L’assistente legge CO2, TVOC, formaldeide, PM2.5 e luce, e dice se gli studenti possono restare.",
+  duty_when: "Continua finché questo server è aperto.", duty_schedule: "Scrive una nota quando un valore supera una soglia. Se non cambia, ricontrolla circa ogni 4 ore.",
+  chat_title: "Chiedi all’assistente", chat_chip: "Chat", chat_hello: "Insegnanti e studenti possono chiedere se la lezione può continuare, cosa fare prima o perché è cambiata la conclusione.",
+  chat_ph: "Ad esempio: la lezione può continuare?", send: "Invia", offline_link: "Non connesso", no_alarm: "Niente oltre la soglia", alarms: "Avvisi",
+  alarm_tvoc: "TVOC {v} µg/m³, sopra 600", alarm_hcho: "Formaldeide {v} µg/m³, sopra 100", alarm_co2: "CO2 {v} ppm, sopra 1000", alarm_pm: "PM2.5 {v} µg/m³, sopra 35",
+  need_key: "Aggiungi la chiave API in dashboard/secrets.ps1.", offline_device: "Non raggiungo il dispositivo dell’aula. Riprovo.", thinking: "Sto leggendo l’aula. La nota arriva tra poco.",
+  saw_now: "Ho appena visto: ", saw_last: "Ultimo cambiamento: ", stable: "Nessuna soglia superata. Questo è il controllo previsto.", forced: "Questo è il controllo che hai appena chiesto.", boot: "Il turno è iniziato. Questa è la nota attuale.", duty_error: "Quella nota non è stata salvata. Riprovo.", watching: "Continuo a osservare. Una nuova nota arriva se l’aria cambia.",
+  band_ok: "buono", band_mid: "attenzione", band_bad: "non adatto", band_wait: "nessuna lettura", change: "{metric} da {from} a {to}",
+  last_feedback: "Ultima nota {time}", last_check: " · Controllato {time}", last_update: "Aggiornato {time}",
+  duty_fail: "L’assistente non è disponibile ora.", chat_looking: "Sto leggendo l’aula…", chat_retry: "Nessuna risposta. Riprova.", chat_down: "Assistente non raggiungibile. Apri questa pagina su http://127.0.0.1:8765/ .",
+  chip_on: "In turno", chip_look: "Controllo", chip_off: "Non in linea", chip_key: "Nessuna chiave", verdict_ok: "Adatto", verdict_mid: "Accettabile", verdict_bad: "Sconsigliato"
+}),
+nl: cover({
+  nav_dashboard: "Overzicht", nav_air: "Lucht", nav_particles: "Deeltjes", nav_light: "Licht", nav_gnss: "GNSS", nav_device: "Apparaten", nav_duty: "Dienst", nav_alerts: "Meldingen", lang_more: "Meer",
+  title_summary: "Klasoverzicht", dev_mode: "Dev-modus", search: "Zoeken", actions: "Acties", add_dashboard: "Overzicht toevoegen",
+  now: "Nu", live: "Live", current: "Huidig", previous: "Vorige meting", now_sample: "Nu", prev_sample: "Vorige", total: "Totaal",
+  co2_g: "Groen ≤700", co2_y: "Geel 701–1000", co2_r: "Rood >1000", tvoc_g: "Groen ≤420", tvoc_y: "Geel 421–600", tvoc_r: "Rood >600",
+  hcho_g: "Groen ≤70", hcho_y: "Geel 71–100", hcho_r: "Rood >100", hcho_name: "Formaldehyde", hcho_chart: "Formaldehyde",
+  hcho_note: "Groen ≤70, geel 71–100, rood >100 µg/m³. De rode lijn staat op 100.",
+  pm_g: "Groen ≤24", pm_y: "Geel 25–35", pm_r: "Rood >35", temp: "Temperatuur", hum: "Luchtvochtigheid", light_sensor: "Lichtsensor",
+  tip_title: "Iets wat de klas kan doen", tip_wait: "De lucht in de klas wordt gelezen…", tip_note: "De assistent werkt deze kaart bij als de lucht verandert.", tip_updated: "Tip bijgewerkt",
+  gnss_wait: "Wachten op locatie", gnss_fix: "GNSS {pos} · sat {sats}", gnss_nofix: "GNSS sat {sats} · geen locatie", gnss_sats: "Satellieten {sats}", gnss_locked: "Locatie bekend · {sats} satellieten", gnss_sky: "De antenne ziet de lucht nog niet, dus er is geen positie.",
+  duty_title: "Dienstassistent", look_now: "Nu bekijken", looking: "Bezig…", duty_wait: "Deze klas wordt gevolgd.", verdict_none: "Nog niet beoordeeld",
+  duty_blurb: "De assistent leest CO2, TVOC, formaldehyde, PM2.5 en licht, en zegt of de leerlingen kunnen blijven.",
+  duty_when: "Blijft actief zolang deze server open is.", duty_schedule: "Schrijft een notitie als een waarde een grens passeert. Zonder verandering kijkt hij ongeveer elke 4 uur opnieuw.",
+  chat_title: "Vraag de assistent", chat_chip: "Chat", chat_hello: "Leraren en leerlingen kunnen vragen of de les door kan, wat eerst moet gebeuren, of waarom de conclusie veranderde.",
+  chat_ph: "Bijvoorbeeld: kan de les doorgaan?", send: "Verstuur", offline_link: "Niet verbonden", no_alarm: "Niets boven de grens", alarms: "Meldingen",
+  alarm_tvoc: "TVOC {v} µg/m³, boven 600", alarm_hcho: "Formaldehyde {v} µg/m³, boven 100", alarm_co2: "CO2 {v} ppm, boven 1000", alarm_pm: "PM2.5 {v} µg/m³, boven 35",
+  need_key: "Zet de API-sleutel in dashboard/secrets.ps1.", offline_device: "Het klasapparaat reageert niet. Ik blijf het proberen.", thinking: "Ik lees de klas. De notitie komt zo.",
+  saw_now: "Net gezien: ", saw_last: "Laatste verandering: ", stable: "Geen grens gepasseerd. Dit is de geplande controle.", forced: "Dit is de controle die je net vroeg.", boot: "De dienst is begonnen. Dit is de huidige notitie.", duty_error: "Die notitie is niet opgeslagen. Ik probeer het opnieuw.", watching: "Ik blijf kijken. Een nieuwe notitie komt als de lucht verandert.",
+  band_ok: "goed", band_mid: "let op", band_bad: "ongeschikt", band_wait: "geen meting", change: "{metric} van {from} naar {to}",
+  last_feedback: "Laatste notitie {time}", last_check: " · Gezien {time}", last_update: "Bijgewerkt {time}",
+  duty_fail: "De assistent is nu niet bereikbaar.", chat_looking: "Ik lees de klas…", chat_retry: "Geen antwoord. Probeer opnieuw.", chat_down: "Assistent niet bereikbaar. Open deze pagina op http://127.0.0.1:8765/ .",
+  chip_on: "In dienst", chip_look: "Bezig", chip_off: "Offline", chip_key: "Geen sleutel", verdict_ok: "Geschikt", verdict_mid: "Acceptabel", verdict_bad: "Afgeraden"
+}),
+pl: cover({
+  nav_dashboard: "Panel", nav_air: "Powietrze", nav_particles: "Pył", nav_light: "Światło", nav_gnss: "GNSS", nav_device: "Urządzenia", nav_duty: "Dyżur", nav_alerts: "Alerty", lang_more: "Więcej",
+  title_summary: "Podsumowanie klasy", dev_mode: "Tryb dev", search: "Szukaj", actions: "Akcje", add_dashboard: "Dodaj panel",
+  now: "Teraz", live: "Na żywo", current: "Bieżący", previous: "Poprzednia próbka", now_sample: "Teraz", prev_sample: "Poprzedni", total: "Razem",
+  co2_g: "Zielony ≤700", co2_y: "Żółty 701–1000", co2_r: "Czerwony >1000", tvoc_g: "Zielony ≤420", tvoc_y: "Żółty 421–600", tvoc_r: "Czerwony >600",
+  hcho_g: "Zielony ≤70", hcho_y: "Żółty 71–100", hcho_r: "Czerwony >100", hcho_name: "Formaldehyd", hcho_chart: "Formaldehyd",
+  hcho_note: "Zielony ≤70, żółty 71–100, czerwony >100 µg/m³. Czerwona linia oznacza 100.",
+  pm_g: "Zielony ≤24", pm_y: "Żółty 25–35", pm_r: "Czerwony >35", temp: "Temperatura", hum: "Wilgotność", light_sensor: "Czujnik światła",
+  tip_title: "Co może zrobić klasa", tip_wait: "Sprawdzam powietrze w klasie…", tip_note: "Asystent odświeża tę kartę, gdy powietrze się zmieni.", tip_updated: "Wskazówka zaktualizowana",
+  gnss_wait: "Czekam na położenie", gnss_fix: "GNSS {pos} · sat {sats}", gnss_nofix: "GNSS sat {sats} · brak położenia", gnss_sats: "Satelity {sats}", gnss_locked: "Położenie znane · {sats} satelitów", gnss_sky: "Antena jeszcze nie widzi nieba, więc nie ma pozycji.",
+  duty_title: "Asystent dyżuru", look_now: "Sprawdź teraz", looking: "Sprawdzam…", duty_wait: "Obserwuję tę klasę.", verdict_none: "Jeszcze bez oceny",
+  duty_blurb: "Asystent czyta CO2, TVOC, formaldehyd, PM2.5 i światło i mówi, czy uczniowie mogą zostać.",
+  duty_when: "Działa, dopóki ten serwer jest otwarty.", duty_schedule: "Pisze notatkę, gdy wartość przekroczy próg. Bez zmiany sprawdza ponownie mniej więcej co 4 godziny.",
+  chat_title: "Zapytaj asystenta", chat_chip: "Czat", chat_hello: "Nauczyciele i uczniowie mogą zapytać, czy lekcja może trwać, co zrobić najpierw albo dlaczego zmienił się wniosek.",
+  chat_ph: "Na przykład: czy lekcja może trwać?", send: "Wyślij", offline_link: "Brak połączenia", no_alarm: "Nic nie przekracza progu", alarms: "Alerty",
+  alarm_tvoc: "TVOC {v} µg/m³, powyżej 600", alarm_hcho: "Formaldehyd {v} µg/m³, powyżej 100", alarm_co2: "CO2 {v} ppm, powyżej 1000", alarm_pm: "PM2.5 {v} µg/m³, powyżej 35",
+  need_key: "Dodaj klucz API w dashboard/secrets.ps1.", offline_device: "Nie mogę połączyć się z urządzeniem w klasie. Spróbuję ponownie.", thinking: "Czytam klasę. Notatka zaraz się pojawi.",
+  saw_now: "Właśnie widzę: ", saw_last: "Ostatnia zmiana: ", stable: "Żaden próg nie został przekroczony. To zaplanowane sprawdzenie.", forced: "To sprawdzenie, o które właśnie poprosiłeś.", boot: "Dyżur się zaczął. To aktualna notatka.", duty_error: "Tej notatki nie zapisano. Spróbuję ponownie.", watching: "Dalej obserwuję. Nowa notatka pojawi się, gdy powietrze się zmieni.",
+  band_ok: "dobrze", band_mid: "uwaga", band_bad: "nieodpowiednio", band_wait: "brak odczytu", change: "{metric} z {from} na {to}",
+  last_feedback: "Ostatnia notatka {time}", last_check: " · Sprawdzono {time}", last_update: "Zaktualizowano {time}",
+  duty_fail: "Asystent jest teraz niedostępny.", chat_looking: "Czytam klasę…", chat_retry: "Brak odpowiedzi. Spróbuj ponownie.", chat_down: "Nie mogę połączyć się z asystentem. Otwórz stronę pod http://127.0.0.1:8765/ .",
+  chip_on: "Na dyżurze", chip_look: "Sprawdzam", chip_off: "Offline", chip_key: "Brak klucza", verdict_ok: "Odpowiednie", verdict_mid: "Do przyjęcia", verdict_bad: "Niezalecane"
+}),
+uk: cover({
+  nav_dashboard: "Панель", nav_air: "Повітря", nav_particles: "Частинки", nav_light: "Світло", nav_gnss: "GNSS", nav_device: "Пристрої", nav_duty: "Чергування", nav_alerts: "Сповіщення", lang_more: "Більше",
+  title_summary: "Огляд класу", dev_mode: "Режим розробника", search: "Пошук", actions: "Дії", add_dashboard: "Додати панель",
+  now: "Зараз", live: "Наживо", current: "Поточний", previous: "Попередня проба", now_sample: "Зараз", prev_sample: "Попередній", total: "Разом",
+  co2_g: "Зелений ≤700", co2_y: "Жовтий 701–1000", co2_r: "Червоний >1000", tvoc_g: "Зелений ≤420", tvoc_y: "Жовтий 421–600", tvoc_r: "Червоний >600",
+  hcho_g: "Зелений ≤70", hcho_y: "Жовтий 71–100", hcho_r: "Червоний >100", hcho_name: "Формальдегід", hcho_chart: "Формальдегід",
+  hcho_note: "Зелений ≤70, жовтий 71–100, червоний >100 µg/m³. Червона лінія позначає 100.",
+  pm_g: "Зелений ≤24", pm_y: "Жовтий 25–35", pm_r: "Червоний >35", temp: "Температура", hum: "Вологість", light_sensor: "Датчик світла",
+  tip_title: "Що може зробити клас", tip_wait: "Дивлюся повітря в класі…", tip_note: "Помічник оновлює цю картку, коли повітря змінюється.", tip_updated: "Пораду оновлено",
+  gnss_wait: "Очікую місце", gnss_fix: "GNSS {pos} · супут. {sats}", gnss_nofix: "GNSS супут. {sats} · немає місця", gnss_sats: "Супутники {sats}", gnss_locked: "Місце відоме · {sats} супутників", gnss_sky: "Антена ще не бачить неба, тому немає позиції.",
+  duty_title: "Помічник чергування", look_now: "Перевірити зараз", looking: "Перевіряю…", duty_wait: "Спостерігаю за цим класом.", verdict_none: "Ще без висновку",
+  duty_blurb: "Помічник читає CO2, TVOC, формальдегід, PM2.5 і світло та каже, чи можуть учні лишатися.",
+  duty_when: "Працює, доки цей сервер відкритий.", duty_schedule: "Пише нотатку, коли значення перетинає межу. Якщо нічого не змінилось, перевіряє знову приблизно кожні 4 години.",
+  chat_title: "Запитати помічника", chat_chip: "Чат", chat_hello: "Учителі й учні можуть запитати, чи можна продовжити урок, що зробити спершу або чому змінився висновок.",
+  chat_ph: "Наприклад: чи можна продовжити урок?", send: "Надіслати", offline_link: "Немає зв’язку", no_alarm: "Нічого не вище межі", alarms: "Сповіщення",
+  alarm_tvoc: "TVOC {v} µg/m³, вище 600", alarm_hcho: "Формальдегід {v} µg/m³, вище 100", alarm_co2: "CO2 {v} ppm, вище 1000", alarm_pm: "PM2.5 {v} µg/m³, вище 35",
+  need_key: "Додайте ключ API у dashboard/secrets.ps1.", offline_device: "Не бачу пристрій класу. Спробую ще.", thinking: "Читаю клас. Нотатка з’явиться за мить.",
+  saw_now: "Щойно бачу: ", saw_last: "Остання зміна: ", stable: "Жодна межа не перетнута. Це планова перевірка.", forced: "Це перевірка, яку ви щойно запросили.", boot: "Чергування почалося. Це поточна нотатка.", duty_error: "Цю нотатку не збережено. Спробую ще.", watching: "Далі спостерігаю. Нова нотатка з’явиться, якщо повітря зміниться.",
+  band_ok: "добре", band_mid: "обережно", band_bad: "непридатно", band_wait: "немає даних", change: "{metric} з {from} на {to}",
+  last_feedback: "Остання нотатка {time}", last_check: " · Перевірено {time}", last_update: "Оновлено {time}",
+  duty_fail: "Помічник зараз недоступний.", chat_looking: "Читаю клас…", chat_retry: "Немає відповіді. Спробуйте ще.", chat_down: "Не бачу помічника. Відкрийте сторінку на http://127.0.0.1:8765/ .",
+  chip_on: "На чергуванні", chip_look: "Перевіряю", chip_off: "Немає зв’язку", chip_key: "Немає ключа", verdict_ok: "Придатно", verdict_mid: "Прийнятно", verdict_bad: "Не радиться"
+}),
+ru: cover({
+  nav_dashboard: "Панель", nav_air: "Воздух", nav_particles: "Частицы", nav_light: "Свет", nav_gnss: "GNSS", nav_device: "Устройства", nav_duty: "Дежурство", nav_alerts: "Сигналы", lang_more: "Ещё",
+  title_summary: "Сводка класса", dev_mode: "Режим разработчика", search: "Поиск", actions: "Действия", add_dashboard: "Добавить панель",
+  now: "Сейчас", live: "В эфире", current: "Текущий", previous: "Прошлая проба", now_sample: "Сейчас", prev_sample: "Прошлый", total: "Всего",
+  co2_g: "Зелёный ≤700", co2_y: "Жёлтый 701–1000", co2_r: "Красный >1000", tvoc_g: "Зелёный ≤420", tvoc_y: "Жёлтый 421–600", tvoc_r: "Красный >600",
+  hcho_g: "Зелёный ≤70", hcho_y: "Жёлтый 71–100", hcho_r: "Красный >100", hcho_name: "Формальдегид", hcho_chart: "Формальдегид",
+  hcho_note: "Зелёный ≤70, жёлтый 71–100, красный >100 µg/m³. Красная линия отмечает 100.",
+  pm_g: "Зелёный ≤24", pm_y: "Жёлтый 25–35", pm_r: "Красный >35", temp: "Температура", hum: "Влажность", light_sensor: "Датчик света",
+  tip_title: "Что может сделать класс", tip_wait: "Смотрю воздух в классе…", tip_note: "Помощник обновляет эту карточку, когда воздух меняется.", tip_updated: "Подсказка обновлена",
+  gnss_wait: "Жду местоположение", gnss_fix: "GNSS {pos} · спут. {sats}", gnss_nofix: "GNSS спут. {sats} · нет места", gnss_sats: "Спутники {sats}", gnss_locked: "Место известно · {sats} спутников", gnss_sky: "Антенна ещё не видит неба, поэтому нет позиции.",
+  duty_title: "Дежурный помощник", look_now: "Проверить сейчас", looking: "Проверяю…", duty_wait: "Наблюдаю за этим классом.", verdict_none: "Ещё нет вывода",
+  duty_blurb: "Помощник читает CO2, TVOC, формальдегид, PM2.5 и свет и говорит, могут ли ученики оставаться.",
+  duty_when: "Работает, пока открыт этот сервер.", duty_schedule: "Пишет заметку, когда значение пересекает порог. Если ничего не изменилось, проверяет снова примерно каждые 4 часа.",
+  chat_title: "Спросить помощника", chat_chip: "Чат", chat_hello: "Учителя и ученики могут спросить, можно ли продолжать урок, что сделать сначала или почему изменился вывод.",
+  chat_ph: "Например: можно ли продолжать урок?", send: "Отправить", offline_link: "Нет связи", no_alarm: "Ничего выше порога", alarms: "Сигналы",
+  alarm_tvoc: "TVOC {v} µg/m³, выше 600", alarm_hcho: "Формальдегид {v} µg/m³, выше 100", alarm_co2: "CO2 {v} ppm, выше 1000", alarm_pm: "PM2.5 {v} µg/m³, выше 35",
+  need_key: "Добавьте ключ API в dashboard/secrets.ps1.", offline_device: "Устройство класса не отвечает. Продолжаю пробовать.", thinking: "Читаю класс. Заметка появится сейчас.",
+  saw_now: "Только что вижу: ", saw_last: "Последнее изменение: ", stable: "Ни один порог не пересечён. Это плановая проверка.", forced: "Это проверка, которую вы только что запросили.", boot: "Дежурство началось. Это текущая заметка.", duty_error: "Эту заметку не сохранили. Попробую ещё раз.", watching: "Продолжаю наблюдать. Новая заметка появится, если воздух изменится.",
+  band_ok: "хорошо", band_mid: "осторожно", band_bad: "непригодно", band_wait: "нет данных", change: "{metric} с {from} на {to}",
+  last_feedback: "Последняя заметка {time}", last_check: " · Проверено {time}", last_update: "Обновлено {time}",
+  duty_fail: "Помощник сейчас недоступен.", chat_looking: "Читаю класс…", chat_retry: "Нет ответа. Попробуйте ещё раз.", chat_down: "Помощник недоступен. Откройте страницу на http://127.0.0.1:8765/ .",
+  chip_on: "На дежурстве", chip_look: "Проверяю", chip_off: "Нет связи", chip_key: "Нет ключа", verdict_ok: "Подходит", verdict_mid: "Приемлемо", verdict_bad: "Не рекомендуется"
+}),
+sv: cover({
+  nav_dashboard: "Översikt", nav_air: "Luft", nav_particles: "Partiklar", nav_light: "Ljus", nav_gnss: "GNSS", nav_device: "Enheter", nav_duty: "Pass", nav_alerts: "Larm", lang_more: "Fler",
+  title_summary: "Klassrummet", dev_mode: "Dev-läge", search: "Sök", actions: "Åtgärder", add_dashboard: "Lägg till översikt",
+  now: "Nu", live: "Live", current: "Nuvarande", previous: "Föregående prov", now_sample: "Nu", prev_sample: "Föregående", total: "Totalt",
+  co2_g: "Grön ≤700", co2_y: "Gul 701–1000", co2_r: "Röd >1000", tvoc_g: "Grön ≤420", tvoc_y: "Gul 421–600", tvoc_r: "Röd >600",
+  hcho_g: "Grön ≤70", hcho_y: "Gul 71–100", hcho_r: "Röd >100", hcho_name: "Formaldehyd", hcho_chart: "Formaldehyd",
+  hcho_note: "Grön ≤70, gul 71–100, röd >100 µg/m³. Den röda linjen markerar 100.",
+  pm_g: "Grön ≤24", pm_y: "Gul 25–35", pm_r: "Röd >35", temp: "Temperatur", hum: "Luftfuktighet", light_sensor: "Ljussensor",
+  tip_title: "Något klassen kan göra", tip_wait: "Läser luften i klassrummet…", tip_note: "Assistenten uppdaterar kortet när luften ändras.", tip_updated: "Tips uppdaterat",
+  gnss_wait: "Väntar på plats", gnss_fix: "GNSS {pos} · sat {sats}", gnss_nofix: "GNSS sat {sats} · ingen plats", gnss_sats: "Satelliter {sats}", gnss_locked: "Plats känd · {sats} satelliter", gnss_sky: "Antennen ser inte himlen ännu, så det finns ingen position.",
+  duty_title: "Passassistent", look_now: "Kolla nu", looking: "Kollar…", duty_wait: "Bevakar det här klassrummet.", verdict_none: "Inte bedömd ännu",
+  duty_blurb: "Assistenten läser CO2, TVOC, formaldehyd, PM2.5 och ljus och säger om eleverna kan stanna.",
+  duty_when: "Fortsätter så länge den här servern är öppen.", duty_schedule: "Skriver en anteckning när ett värde passerar en gräns. Om inget ändras tittar den igen ungefär var fjärde timme.",
+  chat_title: "Fråga assistenten", chat_chip: "Chatt", chat_hello: "Lärare och elever kan fråga om lektionen kan fortsätta, vad som ska göras först eller varför slutsatsen ändrades.",
+  chat_ph: "Till exempel: kan lektionen fortsätta?", send: "Skicka", offline_link: "Frånkopplad", no_alarm: "Inget över gränsen", alarms: "Larm",
+  alarm_tvoc: "TVOC {v} µg/m³, över 600", alarm_hcho: "Formaldehyd {v} µg/m³, över 100", alarm_co2: "CO2 {v} ppm, över 1000", alarm_pm: "PM2.5 {v} µg/m³, över 35",
+  need_key: "Lägg in API-nyckeln i dashboard/secrets.ps1.", offline_device: "Klassrummets enhet svarar inte. Jag försöker igen.", thinking: "Läser klassrummet. Anteckningen kommer strax.",
+  saw_now: "Såg just: ", saw_last: "Senaste ändring: ", stable: "Ingen gräns passerades. Det här är den planerade kontrollen.", forced: "Det här är kontrollen du just bad om.", boot: "Passet har börjat. Det här är den aktuella anteckningen.", duty_error: "Anteckningen sparades inte. Jag försöker igen.", watching: "Jag fortsätter titta. En ny anteckning kommer om luften ändras.",
+  band_ok: "bra", band_mid: "varning", band_bad: "olämpligt", band_wait: "ingen mätning", change: "{metric} från {from} till {to}",
+  last_feedback: "Senaste anteckning {time}", last_check: " · Kontrollerad {time}", last_update: "Uppdaterad {time}",
+  duty_fail: "Assistenten är inte tillgänglig nu.", chat_looking: "Läser klassrummet…", chat_retry: "Inget svar. Försök igen.", chat_down: "Assistenten svarar inte. Öppna sidan på http://127.0.0.1:8765/ .",
+  chip_on: "I tjänst", chip_look: "Kollar", chip_off: "Offline", chip_key: "Ingen nyckel", verdict_ok: "Lämpligt", verdict_mid: "Godtagbart", verdict_bad: "Avråds"
+}),
+da: cover({
+  nav_dashboard: "Oversigt", nav_air: "Luft", nav_particles: "Partikler", nav_light: "Lys", nav_gnss: "GNSS", nav_device: "Enheder", nav_duty: "Vagt", nav_alerts: "Alarmer", lang_more: "Flere",
+  title_summary: "Klasselokalet", dev_mode: "Dev-tilstand", search: "Søg", actions: "Handlinger", add_dashboard: "Tilføj oversigt",
+  now: "Nu", live: "Live", current: "Aktuel", previous: "Forrige prøve", now_sample: "Nu", prev_sample: "Forrige", total: "I alt",
+  co2_g: "Grøn ≤700", co2_y: "Gul 701–1000", co2_r: "Rød >1000", tvoc_g: "Grøn ≤420", tvoc_y: "Gul 421–600", tvoc_r: "Rød >600",
+  hcho_g: "Grøn ≤70", hcho_y: "Gul 71–100", hcho_r: "Rød >100", hcho_name: "Formaldehyd", hcho_chart: "Formaldehyd",
+  hcho_note: "Grøn ≤70, gul 71–100, rød >100 µg/m³. Den røde linje markerer 100.",
+  pm_g: "Grøn ≤24", pm_y: "Gul 25–35", pm_r: "Rød >35", temp: "Temperatur", hum: "Luftfugtighed", light_sensor: "Lyssensor",
+  tip_title: "Noget klassen kan gøre", tip_wait: "Læser luften i klassen…", tip_note: "Assistenten opdaterer kortet, når luften ændrer sig.", tip_updated: "Tip opdateret",
+  gnss_wait: "Venter på sted", gnss_fix: "GNSS {pos} · sat {sats}", gnss_nofix: "GNSS sat {sats} · intet sted", gnss_sats: "Satellitter {sats}", gnss_locked: "Sted kendt · {sats} satellitter", gnss_sky: "Antennen ser ikke himlen endnu, så der er ingen position.",
+  duty_title: "Vagthjælper", look_now: "Se nu", looking: "Kigger…", duty_wait: "Holder øje med denne klasse.", verdict_none: "Ikke vurderet endnu",
+  duty_blurb: "Assistenten læser CO2, TVOC, formaldehyd, PM2.5 og lys og siger, om eleverne kan blive.",
+  duty_when: "Fortsætter så længe denne server er åben.", duty_schedule: "Skriver en note, når en værdi krydser en grænse. Uden ændring kigger den igen cirka hver 4. time.",
+  chat_title: "Spørg assistenten", chat_chip: "Chat", chat_hello: "Lærere og elever kan spørge, om timen kan fortsætte, hvad der skal gøres først, eller hvorfor konklusionen ændrede sig.",
+  chat_ph: "For eksempel: kan timen fortsætte?", send: "Send", offline_link: "Afbrudt", no_alarm: "Intet over grænsen", alarms: "Alarmer",
+  alarm_tvoc: "TVOC {v} µg/m³, over 600", alarm_hcho: "Formaldehyd {v} µg/m³, over 100", alarm_co2: "CO2 {v} ppm, over 1000", alarm_pm: "PM2.5 {v} µg/m³, over 35",
+  need_key: "Tilføj API-nøglen i dashboard/secrets.ps1.", offline_device: "Klasseenheden svarer ikke. Jeg prøver igen.", thinking: "Læser klassen. Noten kommer om et øjeblik.",
+  saw_now: "Så lige: ", saw_last: "Seneste ændring: ", stable: "Ingen grænse blev krydset. Dette er det planlagte tjek.", forced: "Dette er det tjek, du lige bad om.", boot: "Vagten er startet. Dette er den aktuelle note.", duty_error: "Noten blev ikke gemt. Jeg prøver igen.", watching: "Jeg bliver ved med at kigge. En ny note kommer, hvis luften ændrer sig.",
+  band_ok: "godt", band_mid: "pas på", band_bad: "uegnet", band_wait: "ingen måling", change: "{metric} fra {from} til {to}",
+  last_feedback: "Seneste note {time}", last_check: " · Tjekket {time}", last_update: "Opdateret {time}",
+  duty_fail: "Assistenten er ikke tilgængelig nu.", chat_looking: "Læser klassen…", chat_retry: "Intet svar. Prøv igen.", chat_down: "Assistenten svarer ikke. Åbn siden på http://127.0.0.1:8765/ .",
+  chip_on: "På vagt", chip_look: "Kigger", chip_off: "Offline", chip_key: "Ingen nøgle", verdict_ok: "Egnet", verdict_mid: "Acceptabelt", verdict_bad: "Frarådes"
+}),
+nb: cover({
+  nav_dashboard: "Oversikt", nav_air: "Luft", nav_particles: "Partikler", nav_light: "Lys", nav_gnss: "GNSS", nav_device: "Enheter", nav_duty: "Vakt", nav_alerts: "Varsler", lang_more: "Flere",
+  title_summary: "Klasserommet", dev_mode: "Dev-modus", search: "Søk", actions: "Handlinger", add_dashboard: "Legg til oversikt",
+  now: "Nå", live: "Direkte", current: "Nåværende", previous: "Forrige prøve", now_sample: "Nå", prev_sample: "Forrige", total: "Totalt",
+  co2_g: "Grønn ≤700", co2_y: "Gul 701–1000", co2_r: "Rød >1000", tvoc_g: "Grønn ≤420", tvoc_y: "Gul 421–600", tvoc_r: "Rød >600",
+  hcho_g: "Grønn ≤70", hcho_y: "Gul 71–100", hcho_r: "Rød >100", hcho_name: "Formaldehyd", hcho_chart: "Formaldehyd",
+  hcho_note: "Grønn ≤70, gul 71–100, rød >100 µg/m³. Den røde linjen markerer 100.",
+  pm_g: "Grønn ≤24", pm_y: "Gul 25–35", pm_r: "Rød >35", temp: "Temperatur", hum: "Luftfuktighet", light_sensor: "Lyssensor",
+  tip_title: "Noe klassen kan gjøre", tip_wait: "Leser luften i klasserommet…", tip_note: "Assistenten oppdaterer kortet når luften endrer seg.", tip_updated: "Tips oppdatert",
+  gnss_wait: "Venter på sted", gnss_fix: "GNSS {pos} · sat {sats}", gnss_nofix: "GNSS sat {sats} · ingen posisjon", gnss_sats: "Satellitter {sats}", gnss_locked: "Posisjon kjent · {sats} satellitter", gnss_sky: "Antennen ser ikke himmelen ennå, så det finnes ingen posisjon.",
+  duty_title: "Vaktassistent", look_now: "Se nå", looking: "Sjekker…", duty_wait: "Følger med på dette klasserommet.", verdict_none: "Ikke vurdert ennå",
+  duty_blurb: "Assistenten leser CO2, TVOC, formaldehyd, PM2.5 og lys, og sier om elevene kan bli.",
+  duty_when: "Fortsetter så lenge denne serveren er åpen.", duty_schedule: "Skriver et notat når en verdi krysser en grense. Uten endring ser den igjen omtrent hver fjerde time.",
+  chat_title: "Spør assistenten", chat_chip: "Chat", chat_hello: "Lærere og elever kan spørre om timen kan fortsette, hva som bør gjøres først, eller hvorfor konklusjonen endret seg.",
+  chat_ph: "For eksempel: kan timen fortsette?", send: "Send", offline_link: "Frakoblet", no_alarm: "Ingenting over grensen", alarms: "Varsler",
+  alarm_tvoc: "TVOC {v} µg/m³, over 600", alarm_hcho: "Formaldehyd {v} µg/m³, over 100", alarm_co2: "CO2 {v} ppm, over 1000", alarm_pm: "PM2.5 {v} µg/m³, over 35",
+  need_key: "Legg inn API-nøkkelen i dashboard/secrets.ps1.", offline_device: "Klasseromsenheten svarer ikke. Jeg prøver igjen.", thinking: "Leser klasserommet. Notatet kommer straks.",
+  saw_now: "Så nettopp: ", saw_last: "Siste endring: ", stable: "Ingen grense ble krysset. Dette er den planlagte sjekken.", forced: "Dette er sjekken du nettopp ba om.", boot: "Vakten har startet. Dette er det gjeldende notatet.", duty_error: "Notatet ble ikke lagret. Jeg prøver igjen.", watching: "Jeg fortsetter å se. Et nytt notat kommer hvis luften endrer seg.",
+  band_ok: "bra", band_mid: "følg med", band_bad: "uegnet", band_wait: "ingen måling", change: "{metric} fra {from} til {to}",
+  last_feedback: "Siste notat {time}", last_check: " · Sjekket {time}", last_update: "Oppdatert {time}",
+  duty_fail: "Assistenten er ikke tilgjengelig nå.", chat_looking: "Leser klasserommet…", chat_retry: "Ingen svar. Prøv igjen.", chat_down: "Assistenten svarer ikke. Åpne siden på http://127.0.0.1:8765/ .",
+  chip_on: "På vakt", chip_look: "Sjekker", chip_off: "Frakoblet", chip_key: "Ingen nøkkel", verdict_ok: "Egnet", verdict_mid: "Akseptabelt", verdict_bad: "Ikke anbefalt"
+}),
+fi: cover({
+  nav_dashboard: "Näkymä", nav_air: "Ilma", nav_particles: "Hiukkaset", nav_light: "Valo", nav_gnss: "GNSS", nav_device: "Laitteet", nav_duty: "Vuoro", nav_alerts: "Hälytykset", lang_more: "Lisää",
+  title_summary: "Luokan yhteenveto", dev_mode: "Dev-tila", search: "Haku", actions: "Toiminnot", add_dashboard: "Lisää näkymä",
+  now: "Nyt", live: "Suora", current: "Nykyinen", previous: "Edellinen näyte", now_sample: "Nyt", prev_sample: "Edellinen", total: "Yhteensä",
+  co2_g: "Vihreä ≤700", co2_y: "Keltainen 701–1000", co2_r: "Punainen >1000", tvoc_g: "Vihreä ≤420", tvoc_y: "Keltainen 421–600", tvoc_r: "Punainen >600",
+  hcho_g: "Vihreä ≤70", hcho_y: "Keltainen 71–100", hcho_r: "Punainen >100", hcho_name: "Formaldehydi", hcho_chart: "Formaldehydi",
+  hcho_note: "Vihreä ≤70, keltainen 71–100, punainen >100 µg/m³. Punainen viiva merkitsee 100.",
+  pm_g: "Vihreä ≤24", pm_y: "Keltainen 25–35", pm_r: "Punainen >35", temp: "Lämpötila", hum: "Kosteus", light_sensor: "Valoanturi",
+  tip_title: "Asia, jonka luokka voi tehdä", tip_wait: "Luetaan luokan ilmaa…", tip_note: "Avustaja päivittää tämän kortin, kun ilma muuttuu.", tip_updated: "Vinkki päivitetty",
+  gnss_wait: "Odotetaan sijaintia", gnss_fix: "GNSS {pos} · sat {sats}", gnss_nofix: "GNSS sat {sats} · ei sijaintia", gnss_sats: "Satelliitit {sats}", gnss_locked: "Sijainti tiedossa · {sats} satelliittia", gnss_sky: "Antenni ei vielä näe taivasta, joten sijaintia ei ole.",
+  duty_title: "Vuoroavustaja", look_now: "Katso nyt", looking: "Katsotaan…", duty_wait: "Seurataan tätä luokkaa.", verdict_none: "Ei vielä arviota",
+  duty_blurb: "Avustaja lukee CO2:n, TVOC:n, formaldehydin, PM2.5:n ja valon ja sanoo, voivatko oppilaat jäädä.",
+  duty_when: "Jatkaa niin kauan kuin tämä palvelin on auki.", duty_schedule: "Kirjoittaa huomion, kun arvo ylittää rajan. Jos mikään ei muutu, se katsoo uudelleen noin 4 tunnin välein.",
+  chat_title: "Kysy avustajalta", chat_chip: "Keskustelu", chat_hello: "Opettajat ja oppilaat voivat kysyä, voiko tunti jatkua, mitä tehdään ensin tai miksi johtopäätös muuttui.",
+  chat_ph: "Esimerkiksi: voiko tunti jatkua?", send: "Lähetä", offline_link: "Ei yhteyttä", no_alarm: "Mikään ei ylitä rajaa", alarms: "Hälytykset",
+  alarm_tvoc: "TVOC {v} µg/m³, yli 600", alarm_hcho: "Formaldehydi {v} µg/m³, yli 100", alarm_co2: "CO2 {v} ppm, yli 1000", alarm_pm: "PM2.5 {v} µg/m³, yli 35",
+  need_key: "Lisää API-avain tiedostoon dashboard/secrets.ps1.", offline_device: "Luokan laite ei vastaa. Yritän uudelleen.", thinking: "Luetaan luokkaa. Huomio tulee hetken kuluttua.",
+  saw_now: "Juuri nähty: ", saw_last: "Viimeisin muutos: ", stable: "Yksikään raja ei ylittynyt. Tämä on ajastettu tarkistus.", forced: "Tämä on tarkistus, jota juuri pyysit.", boot: "Vuoro alkoi. Tämä on nykyinen huomio.", duty_error: "Huomiota ei tallennettu. Yritän uudelleen.", watching: "Jatkan seurantaa. Uusi huomio tulee, jos ilma muuttuu.",
+  band_ok: "hyvä", band_mid: "varoitus", band_bad: "sopimaton", band_wait: "ei lukemaa", change: "{metric} arvosta {from} arvoon {to}",
+  last_feedback: "Viimeisin huomio {time}", last_check: " · Tarkistettu {time}", last_update: "Päivitetty {time}",
+  duty_fail: "Avustaja ei ole nyt käytettävissä.", chat_looking: "Luetaan luokkaa…", chat_retry: "Ei vastausta. Yritä uudelleen.", chat_down: "Avustajaan ei saada yhteyttä. Avaa sivu osoitteessa http://127.0.0.1:8765/ .",
+  chip_on: "Vuorossa", chip_look: "Katsoo", chip_off: "Ei yhteyttä", chip_key: "Ei avainta", verdict_ok: "Sopiva", verdict_mid: "Kelvollinen", verdict_bad: "Ei suositella"
+}),
+cs: cover({
+  nav_dashboard: "Přehled", nav_air: "Vzduch", nav_particles: "Částice", nav_light: "Světlo", nav_gnss: "GNSS", nav_device: "Zařízení", nav_duty: "Služba", nav_alerts: "Výstrahy", lang_more: "Další",
+  title_summary: "Souhrn třídy", dev_mode: "Režim vývojáře", search: "Hledat", actions: "Akce", add_dashboard: "Přidat přehled",
+  now: "Teď", live: "Živě", current: "Aktuální", previous: "Předchozí vzorek", now_sample: "Teď", prev_sample: "Předchozí", total: "Celkem",
+  co2_g: "Zelená ≤700", co2_y: "Žlutá 701–1000", co2_r: "Červená >1000", tvoc_g: "Zelená ≤420", tvoc_y: "Žlutá 421–600", tvoc_r: "Červená >600",
+  hcho_g: "Zelená ≤70", hcho_y: "Žlutá 71–100", hcho_r: "Červená >100", hcho_name: "Formaldehyd", hcho_chart: "Formaldehyd",
+  hcho_note: "Zelená ≤70, žlutá 71–100, červená >100 µg/m³. Červená čára značí 100.",
+  pm_g: "Zelená ≤24", pm_y: "Žlutá 25–35", pm_r: "Červená >35", temp: "Teplota", hum: "Vlhkost", light_sensor: "Snímač světla",
+  tip_title: "Co může třída udělat", tip_wait: "Čtu vzduch ve třídě…", tip_note: "Asistent tuto kartu obnoví, když se vzduch změní.", tip_updated: "Tip aktualizován",
+  gnss_wait: "Čekám na polohu", gnss_fix: "GNSS {pos} · sat {sats}", gnss_nofix: "GNSS sat {sats} · bez polohy", gnss_sats: "Družice {sats}", gnss_locked: "Poloha známa · {sats} družic", gnss_sky: "Anténa ještě nevidí oblohu, proto není poloha.",
+  duty_title: "Asistent služby", look_now: "Podívat se teď", looking: "Kontroluji…", duty_wait: "Sleduji tuto třídu.", verdict_none: "Ještě bez hodnocení",
+  duty_blurb: "Asistent čte CO2, TVOC, formaldehyd, PM2.5 a světlo a řekne, zda žáci mohou zůstat.",
+  duty_when: "Pokračuje, dokud je tento server otevřený.", duty_schedule: "Napíše poznámku, když hodnota překročí mez. Beze změny se podívá znovu asi každé 4 hodiny.",
+  chat_title: "Zeptat se asistenta", chat_chip: "Chat", chat_hello: "Učitelé a žáci se mohou zeptat, zda hodina může pokračovat, co udělat nejdřív, nebo proč se změnil závěr.",
+  chat_ph: "Například: může hodina pokračovat?", send: "Odeslat", offline_link: "Odpojeno", no_alarm: "Nic není nad mezí", alarms: "Výstrahy",
+  alarm_tvoc: "TVOC {v} µg/m³, nad 600", alarm_hcho: "Formaldehyd {v} µg/m³, nad 100", alarm_co2: "CO2 {v} ppm, nad 1000", alarm_pm: "PM2.5 {v} µg/m³, nad 35",
+  need_key: "Přidejte klíč API do dashboard/secrets.ps1.", offline_device: "Zařízení ve třídě neodpovídá. Zkusím to znovu.", thinking: "Čtu třídu. Poznámka se objeví za chvíli.",
+  saw_now: "Právě vidím: ", saw_last: "Poslední změna: ", stable: "Žádná mez nebyla překročena. Tohle je plánovaná kontrola.", forced: "Tohle je kontrola, o kterou jste právě požádali.", boot: "Služba začala. Tohle je aktuální poznámka.", duty_error: "Poznámku se nepodařilo uložit. Zkusím to znovu.", watching: "Dál sleduji. Nová poznámka přijde, když se vzduch změní.",
+  band_ok: "dobře", band_mid: "pozor", band_bad: "nevhodné", band_wait: "bez údaje", change: "{metric} z {from} na {to}",
+  last_feedback: "Poslední poznámka {time}", last_check: " · Zkontrolováno {time}", last_update: "Aktualizováno {time}",
+  duty_fail: "Asistent teď není dostupný.", chat_looking: "Čtu třídu…", chat_retry: "Bez odpovědi. Zkuste to znovu.", chat_down: "Asistent neodpovídá. Otevřete stránku na http://127.0.0.1:8765/ .",
+  chip_on: "Ve službě", chip_look: "Kontroluji", chip_off: "Offline", chip_key: "Bez klíče", verdict_ok: "Vhodné", verdict_mid: "Přijatelné", verdict_bad: "Nedoporučeno"
+}),
+ro: cover({
+  nav_dashboard: "Panou", nav_air: "Aer", nav_particles: "Particule", nav_light: "Lumină", nav_gnss: "GNSS", nav_device: "Dispozitive", nav_duty: "Tură", nav_alerts: "Alerte", lang_more: "Mai multe",
+  title_summary: "Rezumatul clasei", dev_mode: "Mod dev", search: "Caută", actions: "Acțiuni", add_dashboard: "Adaugă panou",
+  now: "Acum", live: "Live", current: "Curent", previous: "Proba anterioară", now_sample: "Acum", prev_sample: "Anterior", total: "Total",
+  co2_g: "Verde ≤700", co2_y: "Galben 701–1000", co2_r: "Roșu >1000", tvoc_g: "Verde ≤420", tvoc_y: "Galben 421–600", tvoc_r: "Roșu >600",
+  hcho_g: "Verde ≤70", hcho_y: "Galben 71–100", hcho_r: "Roșu >100", hcho_name: "Formaldehidă", hcho_chart: "Formaldehidă",
+  hcho_note: "Verde ≤70, galben 71–100, roșu >100 µg/m³. Linia roșie marchează 100.",
+  pm_g: "Verde ≤24", pm_y: "Galben 25–35", pm_r: "Roșu >35", temp: "Temperatură", hum: "Umiditate", light_sensor: "Senzor de lumină",
+  tip_title: "Ce poate face clasa", tip_wait: "Citesc aerul din clasă…", tip_note: "Asistentul actualizează acest card când se schimbă aerul.", tip_updated: "Sfat actualizat",
+  gnss_wait: "Aștept locația", gnss_fix: "GNSS {pos} · sat {sats}", gnss_nofix: "GNSS sat {sats} · fără locație", gnss_sats: "Sateliți {sats}", gnss_locked: "Locație cunoscută · {sats} sateliți", gnss_sky: "Antena nu vede încă cerul, deci nu există poziție.",
+  duty_title: "Asistent de tură", look_now: "Verifică acum", looking: "Verific…", duty_wait: "Urmăresc această clasă.", verdict_none: "Încă neanalizat",
+  duty_blurb: "Asistentul citește CO2, TVOC, formaldehidă, PM2.5 și lumină și spune dacă elevii pot rămâne.",
+  duty_when: "Continuă cât timp acest server este deschis.", duty_schedule: "Scrie o notă când o valoare trece o limită. Dacă nimic nu se schimbă, verifică din nou cam la 4 ore.",
+  chat_title: "Întreabă asistentul", chat_chip: "Chat", chat_hello: "Profesorii și elevii pot întreba dacă ora poate continua, ce să facă întâi sau de ce s-a schimbat concluzia.",
+  chat_ph: "De exemplu: poate continua ora?", send: "Trimite", offline_link: "Deconectat", no_alarm: "Nimic peste limită", alarms: "Alerte",
+  alarm_tvoc: "TVOC {v} µg/m³, peste 600", alarm_hcho: "Formaldehidă {v} µg/m³, peste 100", alarm_co2: "CO2 {v} ppm, peste 1000", alarm_pm: "PM2.5 {v} µg/m³, peste 35",
+  need_key: "Adaugă cheia API în dashboard/secrets.ps1.", offline_device: "Dispozitivul clasei nu răspunde. Încerc din nou.", thinking: "Citesc clasa. Nota apare imediat.",
+  saw_now: "Tocmai am văzut: ", saw_last: "Ultima schimbare: ", stable: "Nicio limită nu a fost trecută. Aceasta este verificarea planificată.", forced: "Aceasta este verificarea pe care tocmai ai cerut-o.", boot: "Tura a început. Aceasta este nota actuală.", duty_error: "Nota nu a fost salvată. Încerc din nou.", watching: "Continui să urmăresc. O notă nouă apare dacă aerul se schimbă.",
+  band_ok: "bun", band_mid: "atenție", band_bad: "nepotrivit", band_wait: "fără citire", change: "{metric} de la {from} la {to}",
+  last_feedback: "Ultima notă {time}", last_check: " · Verificat {time}", last_update: "Actualizat {time}",
+  duty_fail: "Asistentul nu este disponibil acum.", chat_looking: "Citesc clasa…", chat_retry: "Fără răspuns. Încearcă din nou.", chat_down: "Asistentul nu răspunde. Deschide pagina la http://127.0.0.1:8765/ .",
+  chip_on: "În tură", chip_look: "Verific", chip_off: "Offline", chip_key: "Fără cheie", verdict_ok: "Potrivit", verdict_mid: "Acceptabil", verdict_bad: "Nerecomandat"
+}),
+hu: cover({
+  nav_dashboard: "Áttekintés", nav_air: "Levegő", nav_particles: "Részecskék", nav_light: "Fény", nav_gnss: "GNSS", nav_device: "Eszközök", nav_duty: "Ügyelet", nav_alerts: "Riasztások", lang_more: "Több",
+  title_summary: "Tanterm összegzés", dev_mode: "Fejlesztői mód", search: "Keresés", actions: "Műveletek", add_dashboard: "Áttekintés hozzáadása",
+  now: "Most", live: "Élő", current: "Jelenlegi", previous: "Előző minta", now_sample: "Most", prev_sample: "Előző", total: "Összesen",
+  co2_g: "Zöld ≤700", co2_y: "Sárga 701–1000", co2_r: "Piros >1000", tvoc_g: "Zöld ≤420", tvoc_y: "Sárga 421–600", tvoc_r: "Piros >600",
+  hcho_g: "Zöld ≤70", hcho_y: "Sárga 71–100", hcho_r: "Piros >100", hcho_name: "Formaldehid", hcho_chart: "Formaldehid",
+  hcho_note: "Zöld ≤70, sárga 71–100, piros >100 µg/m³. A piros vonal a 100-at jelöli.",
+  pm_g: "Zöld ≤24", pm_y: "Sárga 25–35", pm_r: "Piros >35", temp: "Hőmérséklet", hum: "Páratartalom", light_sensor: "Fényérzékelő",
+  tip_title: "Amit az osztály tehet", tip_wait: "Olvasom a terem levegőjét…", tip_note: "A segéd frissíti ezt a kártyát, ha a levegő változik.", tip_updated: "Tipp frissítve",
+  gnss_wait: "Várom a helyet", gnss_fix: "GNSS {pos} · műhold {sats}", gnss_nofix: "GNSS műhold {sats} · nincs hely", gnss_sats: "Műholdak {sats}", gnss_locked: "Hely ismert · {sats} műhold", gnss_sky: "Az antenna még nem látja az eget, ezért nincs pozíció.",
+  duty_title: "Ügyeletes segéd", look_now: "Megnézem most", looking: "Nézem…", duty_wait: "Figyelem ezt a tantermet.", verdict_none: "Még nincs értékelés",
+  duty_blurb: "A segéd olvassa a CO2-t, a TVOC-ot, a formaldehidet, a PM2.5-öt és a fényt, és megmondja, maradhatnak-e a diákok.",
+  duty_when: "Addig dolgozik, amíg ez a kiszolgáló nyitva van.", duty_schedule: "Jegyzetet ír, ha egy érték átlép egy határt. Ha semmi nem változik, körülbelül 4 óránként néz újra.",
+  chat_title: "Kérdezd a segédet", chat_chip: "Csevegés", chat_hello: "Tanárok és diákok kérdezhetik, folytatódhat-e az óra, mit tegyenek először, vagy miért változott a következtetés.",
+  chat_ph: "Például: folytatódhat az óra?", send: "Küldés", offline_link: "Nincs kapcsolat", no_alarm: "Semmi nincs a határ felett", alarms: "Riasztások",
+  alarm_tvoc: "TVOC {v} µg/m³, 600 felett", alarm_hcho: "Formaldehid {v} µg/m³, 100 felett", alarm_co2: "CO2 {v} ppm, 1000 felett", alarm_pm: "PM2.5 {v} µg/m³, 35 felett",
+  need_key: "Add meg az API-kulcsot a dashboard/secrets.ps1 fájlban.", offline_device: "A terem eszköze nem válaszol. Újra próbálom.", thinking: "Olvasom a termet. A jegyzet mindjárt megjön.",
+  saw_now: "Most látom: ", saw_last: "Utolsó változás: ", stable: "Egy határ sem lépett át. Ez a tervezett ellenőrzés.", forced: "Ez az ellenőrzés, amit most kértél.", boot: "Az ügyelet elkezdődött. Ez a jelenlegi jegyzet.", duty_error: "A jegyzet nem mentődött. Újra próbálom.", watching: "Tovább figyelek. Új jegyzet jön, ha a levegő változik.",
+  band_ok: "jó", band_mid: "figyelem", band_bad: "nem alkalmas", band_wait: "nincs adat", change: "{metric}: {from} → {to}",
+  last_feedback: "Utolsó jegyzet {time}", last_check: " · Ellenőrizve {time}", last_update: "Frissítve {time}",
+  duty_fail: "A segéd most nem érhető el.", chat_looking: "Olvasom a termet…", chat_retry: "Nincs válasz. Próbáld újra.", chat_down: "A segéd nem válaszol. Nyisd meg az oldalt itt: http://127.0.0.1:8765/ .",
+  chip_on: "Ügyeletben", chip_look: "Nézi", chip_off: "Offline", chip_key: "Nincs kulcs", verdict_ok: "Alkalmas", verdict_mid: "Elfogadható", verdict_bad: "Nem ajánlott"
+}),
+el: cover({
+  nav_dashboard: "Πίνακας", nav_air: "Αέρας", nav_particles: "Σωματίδια", nav_light: "Φως", nav_gnss: "GNSS", nav_device: "Συσκευές", nav_duty: "Βάρδια", nav_alerts: "Ειδοποιήσεις", lang_more: "Περισσότερα",
+  title_summary: "Σύνοψη τάξης", dev_mode: "Λειτουργία dev", search: "Αναζήτηση", actions: "Ενέργειες", add_dashboard: "Προσθήκη πίνακα",
+  now: "Τώρα", live: "Ζωντανά", current: "Τρέχον", previous: "Προηγούμενο δείγμα", now_sample: "Τώρα", prev_sample: "Προηγούμενο", total: "Σύνολο",
+  co2_g: "Πράσινο ≤700", co2_y: "Κίτρινο 701–1000", co2_r: "Κόκκινο >1000", tvoc_g: "Πράσινο ≤420", tvoc_y: "Κίτρινο 421–600", tvoc_r: "Κόκκινο >600",
+  hcho_g: "Πράσινο ≤70", hcho_y: "Κίτρινο 71–100", hcho_r: "Κόκκινο >100", hcho_name: "Φορμαλδεΰδη", hcho_chart: "Φορμαλδεΰδη",
+  hcho_note: "Πράσινο ≤70, κίτρινο 71–100, κόκκινο >100 µg/m³. Η κόκκινη γραμμή δείχνει το 100.",
+  pm_g: "Πράσινο ≤24", pm_y: "Κίτρινο 25–35", pm_r: "Κόκκινο >35", temp: "Θερμοκρασία", hum: "Υγρασία", light_sensor: "Αισθητήρας φωτός",
+  tip_title: "Κάτι που μπορεί να κάνει η τάξη", tip_wait: "Διαβάζω τον αέρα της τάξης…", tip_note: "Ο βοηθός ενημερώνει αυτή την κάρτα όταν αλλάζει ο αέρας.", tip_updated: "Η συμβουλή ενημερώθηκε",
+  gnss_wait: "Αναμονή θέσης", gnss_fix: "GNSS {pos} · δορ. {sats}", gnss_nofix: "GNSS δορ. {sats} · χωρίς θέση", gnss_sats: "Δορυφόροι {sats}", gnss_locked: "Θέση γνωστή · {sats} δορυφόροι", gnss_sky: "Η κεραία δεν βλέπει ακόμη τον ουρανό, άρα δεν υπάρχει θέση.",
+  duty_title: "Βοηθός βάρδιας", look_now: "Έλεγχος τώρα", looking: "Ελέγχω…", duty_wait: "Παρακολουθώ αυτή την τάξη.", verdict_none: "Χωρίς αξιολόγηση ακόμα",
+  duty_blurb: "Ο βοηθός διαβάζει CO2, TVOC, φορμαλδεΰδη, PM2.5 και φως και λέει αν οι μαθητές μπορούν να μείνουν.",
+  duty_when: "Συνεχίζει όσο αυτός ο διακομιστής είναι ανοιχτός.", duty_schedule: "Γράφει σημείωση όταν μια τιμή περνά ένα όριο. Αν τίποτα δεν αλλάξει, κοιτάζει ξανά περίπου κάθε 4 ώρες.",
+  chat_title: "Ρώτησε τον βοηθό", chat_chip: "Συνομιλία", chat_hello: "Δάσκαλοι και μαθητές μπορούν να ρωτήσουν αν το μάθημα μπορεί να συνεχιστεί, τι να γίνει πρώτα ή γιατί άλλαξε το συμπέρασμα.",
+  chat_ph: "Για παράδειγμα: μπορεί να συνεχιστεί το μάθημα;", send: "Αποστολή", offline_link: "Χωρίς σύνδεση", no_alarm: "Τίποτα πάνω από το όριο", alarms: "Ειδοποιήσεις",
+  alarm_tvoc: "TVOC {v} µg/m³, πάνω από 600", alarm_hcho: "Φορμαλδεΰδη {v} µg/m³, πάνω από 100", alarm_co2: "CO2 {v} ppm, πάνω από 1000", alarm_pm: "PM2.5 {v} µg/m³, πάνω από 35",
+  need_key: "Πρόσθεσε το κλειδί API στο dashboard/secrets.ps1.", offline_device: "Η συσκευή της τάξης δεν απαντά. Θα ξαναπροσπαθήσω.", thinking: "Διαβάζω την τάξη. Η σημείωση έρχεται σε λίγο.",
+  saw_now: "Μόλις είδα: ", saw_last: "Τελευταία αλλαγή: ", stable: "Κανένα όριο δεν ξεπεράστηκε. Αυτός είναι ο προγραμματισμένος έλεγχος.", forced: "Αυτός είναι ο έλεγχος που μόλις ζήτησες.", boot: "Η βάρδια ξεκίνησε. Αυτή είναι η τρέχουσα σημείωση.", duty_error: "Η σημείωση δεν αποθηκεύτηκε. Θα ξαναπροσπαθήσω.", watching: "Συνεχίζω να παρακολουθώ. Νέα σημείωση έρχεται αν αλλάξει ο αέρας.",
+  band_ok: "καλό", band_mid: "προσοχή", band_bad: "ακατάλληλο", band_wait: "χωρίς μέτρηση", change: "{metric} από {from} σε {to}",
+  last_feedback: "Τελευταία σημείωση {time}", last_check: " · Έλεγχος {time}", last_update: "Ενημερώθηκε {time}",
+  duty_fail: "Ο βοηθός δεν είναι διαθέσιμος τώρα.", chat_looking: "Διαβάζω την τάξη…", chat_retry: "Χωρίς απάντηση. Δοκίμασε ξανά.", chat_down: "Ο βοηθός δεν απαντά. Άνοιξε τη σελίδα στο http://127.0.0.1:8765/ .",
+  chip_on: "Σε βάρδια", chip_look: "Ελέγχει", chip_off: "Εκτός σύνδεσης", chip_key: "Χωρίς κλειδί", verdict_ok: "Κατάλληλο", verdict_mid: "Αποδεκτό", verdict_bad: "Δεν συνιστάται"
+}),
+tr: cover({
+  nav_dashboard: "Pano", nav_air: "Hava", nav_particles: "Parçacık", nav_light: "Işık", nav_gnss: "GNSS", nav_device: "Cihazlar", nav_duty: "Nöbet", nav_alerts: "Uyarılar", lang_more: "Daha fazla",
+  title_summary: "Sınıf özeti", dev_mode: "Geliştirici modu", search: "Ara", actions: "İşlemler", add_dashboard: "Pano ekle",
+  now: "Şimdi", live: "Canlı", current: "Güncel", previous: "Önceki örnek", now_sample: "Şimdi", prev_sample: "Önceki", total: "Toplam",
+  co2_g: "Yeşil ≤700", co2_y: "Sarı 701–1000", co2_r: "Kırmızı >1000", tvoc_g: "Yeşil ≤420", tvoc_y: "Sarı 421–600", tvoc_r: "Kırmızı >600",
+  hcho_g: "Yeşil ≤70", hcho_y: "Sarı 71–100", hcho_r: "Kırmızı >100", hcho_name: "Formaldehit", hcho_chart: "Formaldehit",
+  hcho_note: "Yeşil ≤70, sarı 71–100, kırmızı >100 µg/m³. Kırmızı çizgi 100’ü gösterir.",
+  pm_g: "Yeşil ≤24", pm_y: "Sarı 25–35", pm_r: "Kırmızı >35", temp: "Sıcaklık", hum: "Nem", light_sensor: "Işık algılayıcı",
+  tip_title: "Sınıfın yapabileceği bir şey", tip_wait: "Sınıfın havası okunuyor…", tip_note: "Hava değişince asistan bu kartı günceller.", tip_updated: "Öneri güncellendi",
+  gnss_wait: "Konum bekleniyor", gnss_fix: "GNSS {pos} · uydu {sats}", gnss_nofix: "GNSS uydu {sats} · konum yok", gnss_sats: "Uydular {sats}", gnss_locked: "Konum biliniyor · {sats} uydu", gnss_sky: "Anten henüz gökyüzünü görmüyor, bu yüzden konum yok.",
+  duty_title: "Nöbet asistanı", look_now: "Şimdi bak", looking: "Bakılıyor…", duty_wait: "Bu sınıf izleniyor.", verdict_none: "Henüz değerlendirme yok",
+  duty_blurb: "Asistan CO2, TVOC, formaldehit, PM2.5 ve ışığı okur ve öğrencilerin kalıp kalamayacağını söyler.",
+  duty_when: "Bu sunucu açık olduğu sürece izlemeye devam eder.", duty_schedule: "Bir değer sınırı geçince not yazar. Değişmezse yaklaşık 4 saatte bir yeniden bakar.",
+  chat_title: "Asistana sor", chat_chip: "Sohbet", chat_hello: "Öğretmenler ve öğrenciler dersin sürmesini, önce ne yapılacağını veya sonucun neden değiştiğini sorabilir.",
+  chat_ph: "Örneğin: ders sürebilir mi?", send: "Gönder", offline_link: "Bağlı değil", no_alarm: "Sınırı aşan bir şey yok", alarms: "Uyarılar",
+  alarm_tvoc: "TVOC {v} µg/m³, 600’ün üstünde", alarm_hcho: "Formaldehit {v} µg/m³, 100’ün üstünde", alarm_co2: "CO2 {v} ppm, 1000’in üstünde", alarm_pm: "PM2.5 {v} µg/m³, 35’in üstünde",
+  need_key: "API anahtarını dashboard/secrets.ps1 dosyasına ekleyin.", offline_device: "Sınıf cihazına ulaşılamıyor. Yeniden deneyeceğim.", thinking: "Sınıf okunuyor. Not birazdan gelir.",
+  saw_now: "Az önce görülen: ", saw_last: "Son değişim: ", stable: "Hiçbir sınır aşılmadı. Bu planlı kontroldür.", forced: "Bu, az önce istediğiniz kontroldür.", boot: "Nöbet başladı. Bu güncel nottur.", duty_error: "Bu not kaydedilmedi. Yeniden deneyeceğim.", watching: "İzlemeye devam ediyorum. Hava değişirse yeni not gelir.",
+  band_ok: "iyi", band_mid: "dikkat", band_bad: "uygun değil", band_wait: "ölçüm yok", change: "{metric} {from} iken {to} oldu",
+  last_feedback: "Son not {time}", last_check: " · Kontrol {time}", last_update: "Güncellendi {time}",
+  duty_fail: "Asistan şu anda ulaşılamıyor.", chat_looking: "Sınıf okunuyor…", chat_retry: "Yanıt yok. Yeniden deneyin.", chat_down: "Asistana ulaşılamıyor. Sayfayı http://127.0.0.1:8765/ adresinde açın.",
+  chip_on: "Nöbette", chip_look: "Bakıyor", chip_off: "Çevrimdışı", chip_key: "Anahtar yok", verdict_ok: "Uygun", verdict_mid: "Kabul edilebilir", verdict_bad: "Önerilmez"
+}),
+ar: cover({
+  nav_dashboard: "اللوحة", nav_air: "الهواء", nav_particles: "الجسيمات", nav_light: "الضوء", nav_gnss: "GNSS", nav_device: "الأجهزة", nav_duty: "المناوبة", nav_alerts: "التنبيهات", lang_more: "المزيد",
+  title_summary: "ملخص الصف", dev_mode: "وضع المطوّر", search: "بحث", actions: "إجراءات", add_dashboard: "إضافة لوحة",
+  now: "الآن", live: "مباشر", current: "الحالي", previous: "العينة السابقة", now_sample: "الآن", prev_sample: "السابق", total: "المجموع",
+  co2_g: "أخضر ≤700", co2_y: "أصفر 701–1000", co2_r: "أحمر >1000", tvoc_g: "أخضر ≤420", tvoc_y: "أصفر 421–600", tvoc_r: "أحمر >600",
+  hcho_g: "أخضر ≤70", hcho_y: "أصفر 71–100", hcho_r: "أحمر >100", hcho_name: "الفورمالديهايد", hcho_chart: "الفورمالديهايد",
+  hcho_note: "أخضر ≤70، أصفر 71–100، أحمر >100 µg/m³. الخط الأحمر عند 100.",
+  pm_g: "أخضر ≤24", pm_y: "أصفر 25–35", pm_r: "أحمر >35", temp: "الحرارة", hum: "الرطوبة", light_sensor: "مستشعر الضوء",
+  tip_title: "شيء يمكن للصف أن يفعله", tip_wait: "أقرأ هواء الصف…", tip_note: "يحدّث المساعد هذه البطاقة عندما يتغير الهواء.", tip_updated: "تم تحديث النصيحة",
+  gnss_wait: "بانتظار الموقع", gnss_fix: "GNSS {pos} · أقمار {sats}", gnss_nofix: "GNSS أقمار {sats} · بلا موقع", gnss_sats: "الأقمار {sats}", gnss_locked: "الموقع معروف · {sats} أقمار", gnss_sky: "الهوائي لا يرى السماء بعد، لذلك لا يوجد موقع.",
+  duty_title: "مساعد المناوبة", look_now: "انظر الآن", looking: "أتحقق…", duty_wait: "أراقب هذا الصف.", verdict_none: "لم يُقيَّم بعد",
+  duty_blurb: "يقرأ المساعد ثاني أكسيد الكربون وTVOC والفورمالديهايد وPM2.5 والضوء، ويقول إن كان يمكن للطلاب البقاء.",
+  duty_when: "يستمر ما دام هذا الخادم مفتوحًا.", duty_schedule: "يكتب ملاحظة عندما تتجاوز قيمة حدًا. إن لم يتغير شيء، ينظر مجددًا كل 4 ساعات تقريبًا.",
+  chat_title: "اسأل المساعد", chat_chip: "محادثة", chat_hello: "يمكن للمعلمين والطلاب أن يسألوا إن كان الدرس يستمر، وماذا يفعلون أولًا، أو لماذا تغيّر الاستنتاج.",
+  chat_ph: "مثال: هل يمكن أن يستمر الدرس؟", send: "إرسال", offline_link: "غير متصل", no_alarm: "لا شيء فوق الحد", alarms: "التنبيهات",
+  alarm_tvoc: "TVOC {v} µg/m³، أعلى من 600", alarm_hcho: "الفورمالديهايد {v} µg/m³، أعلى من 100", alarm_co2: "CO2 {v} ppm، أعلى من 1000", alarm_pm: "PM2.5 {v} µg/m³، أعلى من 35",
+  need_key: "أضف مفتاح API في dashboard/secrets.ps1.", offline_device: "جهاز الصف لا يرد. سأعيد المحاولة.", thinking: "أقرأ الصف. الملاحظة تصل بعد قليل.",
+  saw_now: "رأيت للتو: ", saw_last: "آخر تغيّر: ", stable: "لم يُتجاوز أي حد. هذه المراجعة المجدولة.", forced: "هذه المراجعة التي طلبتها الآن.", boot: "بدأت المناوبة. هذه الملاحظة الحالية.", duty_error: "لم تُحفظ هذه الملاحظة. سأعيد المحاولة.", watching: "أواصل المراقبة. تظهر ملاحظة جديدة إذا تغيّر الهواء.",
+  band_ok: "جيد", band_mid: "احذر", band_bad: "غير مناسب", band_wait: "لا قراءة", change: "{metric} من {from} إلى {to}",
+  last_feedback: "آخر ملاحظة {time}", last_check: " · فُحص {time}", last_update: "حُدّث {time}",
+  duty_fail: "المساعد غير متاح الآن.", chat_looking: "أقرأ الصف…", chat_retry: "لا رد. أعد المحاولة.", chat_down: "لا أصل إلى المساعد. افتح الصفحة على http://127.0.0.1:8765/ .",
+  chip_on: "في المناوبة", chip_look: "يتحقق", chip_off: "غير متصل", chip_key: "لا مفتاح", verdict_ok: "مناسب", verdict_mid: "مقبول", verdict_bad: "غير مستحسن"
+}),
+he: cover({
+  nav_dashboard: "לוח", nav_air: "אוויר", nav_particles: "חלקיקים", nav_light: "אור", nav_gnss: "GNSS", nav_device: "מכשירים", nav_duty: "תורנות", nav_alerts: "התראות", lang_more: "עוד",
+  title_summary: "סיכום הכיתה", dev_mode: "מצב מפתח", search: "חיפוש", actions: "פעולות", add_dashboard: "הוספת לוח",
+  now: "עכשיו", live: "חי", current: "נוכחי", previous: "דגימה קודמת", now_sample: "עכשיו", prev_sample: "קודם", total: "סה״כ",
+  co2_g: "ירוק ≤700", co2_y: "צהוב 701–1000", co2_r: "אדום >1000", tvoc_g: "ירוק ≤420", tvoc_y: "צהוב 421–600", tvoc_r: "אדום >600",
+  hcho_g: "ירוק ≤70", hcho_y: "צהוב 71–100", hcho_r: "אדום >100", hcho_name: "פורמלדהיד", hcho_chart: "פורמלדהיד",
+  hcho_note: "ירוק ≤70, צהוב 71–100, אדום >100 µg/m³. הקו האדום מסמן 100.",
+  pm_g: "ירוק ≤24", pm_y: "צהוב 25–35", pm_r: "אדום >35", temp: "טמפרטורה", hum: "לחות", light_sensor: "חיישן אור",
+  tip_title: "משהו שהכיתה יכולה לעשות", tip_wait: "קורא את אוויר הכיתה…", tip_note: "העוזר מעדכן את הכרטיס כשהאוויר משתנה.", tip_updated: "ההצעה עודכנה",
+  gnss_wait: "ממתין למיקום", gnss_fix: "GNSS {pos} · לוויינים {sats}", gnss_nofix: "GNSS לוויינים {sats} · אין מיקום", gnss_sats: "לוויינים {sats}", gnss_locked: "המיקום ידוע · {sats} לוויינים", gnss_sky: "האנטנה עדיין לא רואה שמיים, ולכן אין מיקום.",
+  duty_title: "עוזר תורנות", look_now: "בדיקה עכשיו", looking: "בודק…", duty_wait: "עוקב אחרי הכיתה הזו.", verdict_none: "עדיין בלי הערכה",
+  duty_blurb: "העוזר קורא CO2, TVOC, פורמלדהיד, PM2.5 ואור, ואומר אם התלמידים יכולים להישאר.",
+  duty_when: "ממשיך כל עוד השרת הזה פתוח.", duty_schedule: "כותב הערה כשערך חוצה גבול. אם אין שינוי, בודק שוב בערך כל 4 שעות.",
+  chat_title: "שאלו את העוזר", chat_chip: "צ׳אט", chat_hello: "מורים ותלמידים יכולים לשאול אם השיעור יכול להימשך, מה לעשות קודם, או למה המסקנה השתנתה.",
+  chat_ph: "למשל: האם השיעור יכול להימשך?", send: "שליחה", offline_link: "מנותק", no_alarm: "שום דבר מעל הגבול", alarms: "התראות",
+  alarm_tvoc: "TVOC {v} µg/m³, מעל 600", alarm_hcho: "פורמלדהיד {v} µg/m³, מעל 100", alarm_co2: "CO2 {v} ppm, מעל 1000", alarm_pm: "PM2.5 {v} µg/m³, מעל 35",
+  need_key: "הוסיפו מפתח API בקובץ dashboard/secrets.ps1.", offline_device: "מכשיר הכיתה לא עונה. אנסה שוב.", thinking: "קורא את הכיתה. ההערה תופיע בעוד רגע.",
+  saw_now: "ראיתי עכשיו: ", saw_last: "שינוי אחרון: ", stable: "אף גבול לא נחצה. זו הבדיקה המתוכננת.", forced: "זו הבדיקה שביקשתם עכשיו.", boot: "התורנות התחילה. זו ההערה הנוכחית.", duty_error: "ההערה לא נשמרה. אנסה שוב.", watching: "ממשיך לעקוב. הערה חדשה תופיע אם האוויר ישתנה.",
+  band_ok: "טוב", band_mid: "זהירות", band_bad: "לא מתאים", band_wait: "אין קריאה", change: "{metric} מ-{from} ל-{to}",
+  last_feedback: "הערה אחרונה {time}", last_check: " · נבדק {time}", last_update: "עודכן {time}",
+  duty_fail: "העוזר לא זמין עכשיו.", chat_looking: "קורא את הכיתה…", chat_retry: "אין תשובה. נסו שוב.", chat_down: "לא מגיע לעוזר. פתחו את הדף בכתובת http://127.0.0.1:8765/ .",
+  chip_on: "בתורנות", chip_look: "בודק", chip_off: "לא מחובר", chip_key: "אין מפתח", verdict_ok: "מתאים", verdict_mid: "סביר", verdict_bad: "לא מומלץ"
+}),
+fa: cover({
+  nav_dashboard: "داشبورد", nav_air: "هوا", nav_particles: "ذرات", nav_light: "نور", nav_gnss: "GNSS", nav_device: "دستگاه‌ها", nav_duty: "کشیک", nav_alerts: "هشدارها", lang_more: "بیشتر",
+  title_summary: "خلاصه کلاس", dev_mode: "حالت توسعه", search: "جستجو", actions: "کارها", add_dashboard: "افزودن داشبورد",
+  now: "اکنون", live: "زنده", current: "فعلی", previous: "نمونه قبلی", now_sample: "اکنون", prev_sample: "قبلی", total: "جمع",
+  co2_g: "سبز ≤700", co2_y: "زرد 701–1000", co2_r: "قرمز >1000", tvoc_g: "سبز ≤420", tvoc_y: "زرد 421–600", tvoc_r: "قرمز >600",
+  hcho_g: "سبز ≤70", hcho_y: "زرد 71–100", hcho_r: "قرمز >100", hcho_name: "فرمالدهید", hcho_chart: "فرمالدهید",
+  hcho_note: "سبز ≤70، زرد 71–100، قرمز >100 µg/m³. خط قرمز روی 100 است.",
+  pm_g: "سبز ≤24", pm_y: "زرد 25–35", pm_r: "قرمز >35", temp: "دما", hum: "رطوبت", light_sensor: "حسگر نور",
+  tip_title: "کاری که کلاس می‌تواند بکند", tip_wait: "هوای کلاس خوانده می‌شود…", tip_note: "دستیار این کارت را وقتی هوا عوض شود تازه می‌کند.", tip_updated: "پیشنهاد به‌روز شد",
+  gnss_wait: "در انتظار مکان", gnss_fix: "GNSS {pos} · ماهواره {sats}", gnss_nofix: "GNSS ماهواره {sats} · بدون مکان", gnss_sats: "ماهواره‌ها {sats}", gnss_locked: "مکان معلوم · {sats} ماهواره", gnss_sky: "آنتن هنوز آسمان را نمی‌بیند، پس مکانی نیست.",
+  duty_title: "دستیار کشیک", look_now: "همین حالا ببین", looking: "در حال بررسی…", duty_wait: "این کلاس زیر نظر است.", verdict_none: "هنوز ارزیابی نشده",
+  duty_blurb: "دستیار CO2، TVOC، فرمالدهید، PM2.5 و نور را می‌خواند و می‌گوید دانش‌آموزان می‌توانند بمانند یا نه.",
+  duty_when: "تا وقتی این سرور باز است ادامه می‌دهد.", duty_schedule: "وقتی مقداری از حد بگذرد یادداشت می‌نویسد. اگر تغییری نباشد، حدود هر ۴ ساعت دوباره نگاه می‌کند.",
+  chat_title: "از دستیار بپرس", chat_chip: "گفتگو", chat_hello: "معلم‌ها و دانش‌آموزان می‌توانند بپرسند کلاس ادامه پیدا کند یا نه، اول چه کار کنند، یا چرا نتیجه عوض شد.",
+  chat_ph: "مثلاً: کلاس می‌تواند ادامه پیدا کند؟", send: "ارسال", offline_link: "قطع", no_alarm: "چیزی از حد نگذشته", alarms: "هشدارها",
+  alarm_tvoc: "TVOC {v} µg/m³، بالاتر از 600", alarm_hcho: "فرمالدهید {v} µg/m³، بالاتر از 100", alarm_co2: "CO2 {v} ppm، بالاتر از 1000", alarm_pm: "PM2.5 {v} µg/m³، بالاتر از 35",
+  need_key: "کلید API را در dashboard/secrets.ps1 بگذارید.", offline_device: "دستگاه کلاس جواب نمی‌دهد. دوباره تلاش می‌کنم.", thinking: "کلاس خوانده می‌شود. یادداشت کمی بعد می‌آید.",
+  saw_now: "همین حالا دیدم: ", saw_last: "آخرین تغییر: ", stable: "هیچ حدی رد نشده. این بازبینی زمان‌بندی‌شده است.", forced: "این همان بازبینی است که همین حالا خواستید.", boot: "کشیک شروع شد. این یادداشت فعلی است.", duty_error: "این یادداشت ذخیره نشد. دوباره تلاش می‌کنم.", watching: "همچنان نگاه می‌کنم. اگر هوا عوض شود یادداشت تازه می‌آید.",
+  band_ok: "خوب", band_mid: "احتیاط", band_bad: "نامناسب", band_wait: "بدون خوانش", change: "{metric} از {from} به {to}",
+  last_feedback: "آخرین یادداشت {time}", last_check: " · بررسی {time}", last_update: "به‌روز شد {time}",
+  duty_fail: "دستیار الان در دسترس نیست.", chat_looking: "کلاس خوانده می‌شود…", chat_retry: "پاسخی نیست. دوباره تلاش کنید.", chat_down: "به دستیار نمی‌رسم. صفحه را در http://127.0.0.1:8765/ باز کنید.",
+  chip_on: "در کشیک", chip_look: "در حال دیدن", chip_off: "قطع", chip_key: "بدون کلید", verdict_ok: "مناسب", verdict_mid: "قابل قبول", verdict_bad: "توصیه نمی‌شود"
+}),
+hi: cover({
+  nav_dashboard: "डैशबोर्ड", nav_air: "हवा", nav_particles: "कण", nav_light: "रोशनी", nav_gnss: "GNSS", nav_device: "उपकरण", nav_duty: "ड्यूटी", nav_alerts: "चेतावनी", lang_more: "और",
+  title_summary: "कक्षा सारांश", dev_mode: "डेव मोड", search: "खोज", actions: "कार्य", add_dashboard: "डैशबोर्ड जोड़ें",
+  now: "अभी", live: "लाइव", current: "वर्तमान", previous: "पिछला नमूना", now_sample: "अभी", prev_sample: "पिछला", total: "कुल",
+  co2_g: "हरा ≤700", co2_y: "पीला 701–1000", co2_r: "लाल >1000", tvoc_g: "हरा ≤420", tvoc_y: "पीला 421–600", tvoc_r: "लाल >600",
+  hcho_g: "हरा ≤70", hcho_y: "पीला 71–100", hcho_r: "लाल >100", hcho_name: "फॉर्मैल्डिहाइड", hcho_chart: "फॉर्मैल्डिहाइड",
+  hcho_note: "हरा ≤70, पीला 71–100, लाल >100 µg/m³. लाल रेखा 100 पर है.",
+  pm_g: "हरा ≤24", pm_y: "पीला 25–35", pm_r: "लाल >35", temp: "तापमान", hum: "नमी", light_sensor: "प्रकाश सेंसर",
+  tip_title: "कक्षा यह कर सकती है", tip_wait: "कक्षा की हवा पढ़ी जा रही है…", tip_note: "हवा बदलने पर सहायक यह कार्ड अपडेट करता है.", tip_updated: "सुझाव अपडेट हुआ",
+  gnss_wait: "स्थान की प्रतीक्षा", gnss_fix: "GNSS {pos} · उपग्रह {sats}", gnss_nofix: "GNSS उपग्रह {sats} · स्थान नहीं", gnss_sats: "उपग्रह {sats}", gnss_locked: "स्थान मिला · {sats} उपग्रह", gnss_sky: "एंटीना अभी आकाश नहीं देख रहा, इसलिए स्थान नहीं है.",
+  duty_title: "ड्यूटी सहायक", look_now: "अभी देखें", looking: "देख रहा है…", duty_wait: "इस कक्षा पर नज़र है.", verdict_none: "अभी आकलन नहीं",
+  duty_blurb: "सहायक CO2, TVOC, फॉर्मैल्डिहाइड, PM2.5 और रोशनी पढ़ता है, और बताता है कि छात्र रुक सकते हैं या नहीं.",
+  duty_when: "जब तक यह सर्वर खुला है, देखता रहता है.", duty_schedule: "कोई मान सीमा पार करे तो नोट लिखता है. बदलाव न हो तो लगभग हर 4 घंटे फिर देखता है.",
+  chat_title: "सहायक से पूछें", chat_chip: "चैट", chat_hello: "शिक्षक और छात्र पूछ सकते हैं कि कक्षा जारी रह सकती है या नहीं, पहले क्या करें, या निष्कर्ष क्यों बदला.",
+  chat_ph: "उदाहरण: क्या कक्षा जारी रह सकती है?", send: "भेजें", offline_link: "जुड़ा नहीं", no_alarm: "कुछ भी सीमा से ऊपर नहीं", alarms: "चेतावनी",
+  alarm_tvoc: "TVOC {v} µg/m³, 600 से ऊपर", alarm_hcho: "फॉर्मैल्डिहाइड {v} µg/m³, 100 से ऊपर", alarm_co2: "CO2 {v} ppm, 1000 से ऊपर", alarm_pm: "PM2.5 {v} µg/m³, 35 से ऊपर",
+  need_key: "API कुंजी dashboard/secrets.ps1 में डालें.", offline_device: "कक्षा का उपकरण जवाब नहीं दे रहा. फिर कोशिश करूँगा.", thinking: "कक्षा पढ़ी जा रही है. नोट अभी आएगा.",
+  saw_now: "अभी देखा: ", saw_last: "पिछला बदलाव: ", stable: "कोई सीमा नहीं टूटी. यह तय की गई जाँच है.", forced: "यह वही जाँच है जो आपने अभी माँगी.", boot: "ड्यूटी शुरू हुई. यह मौजूदा नोट है.", duty_error: "यह नोट सहेजा नहीं गया. फिर कोशिश करूँगा.", watching: "देखता रहूँगा. हवा बदले तो नया नोट आएगा.",
+  band_ok: "ठीक", band_mid: "सावधानी", band_bad: "अनुपयुक्त", band_wait: "कोई रीडिंग नहीं", change: "{metric} {from} से {to}",
+  last_feedback: "पिछला नोट {time}", last_check: " · जाँचा {time}", last_update: "अपडेट {time}",
+  duty_fail: "सहायक अभी उपलब्ध नहीं है.", chat_looking: "कक्षा पढ़ी जा रही है…", chat_retry: "जवाब नहीं मिला. फिर कोशिश करें.", chat_down: "सहायक तक नहीं पहुँच पाया. पेज http://127.0.0.1:8765/ पर खोलें.",
+  chip_on: "ड्यूटी पर", chip_look: "देख रहा है", chip_off: "ऑफ़लाइन", chip_key: "कुंजी नहीं", verdict_ok: "उपयुक्त", verdict_mid: "चलेगा", verdict_bad: "सलाह नहीं"
+}),
+bn: cover({
+  nav_dashboard: "ড্যাশবোর্ড", nav_air: "বাতাস", nav_particles: "কণা", nav_light: "আলো", nav_gnss: "GNSS", nav_device: "যন্ত্র", nav_duty: "ডিউটি", nav_alerts: "সতর্কতা", lang_more: "আরও",
+  title_summary: "ক্লাসের সারাংশ", dev_mode: "ডেভ মোড", search: "খুঁজুন", actions: "কাজ", add_dashboard: "ড্যাশবোর্ড যোগ",
+  now: "এখন", live: "লাইভ", current: "বর্তমান", previous: "আগের নমুনা", now_sample: "এখন", prev_sample: "আগের", total: "মোট",
+  co2_g: "সবুজ ≤700", co2_y: "হলুদ 701–1000", co2_r: "লাল >1000", tvoc_g: "সবুজ ≤420", tvoc_y: "হলুদ 421–600", tvoc_r: "লাল >600",
+  hcho_g: "সবুজ ≤70", hcho_y: "হলুদ 71–100", hcho_r: "লাল >100", hcho_name: "ফরমালডিহাইড", hcho_chart: "ফরমালডিহাইড",
+  hcho_note: "সবুজ ≤70, হলুদ 71–100, লাল >100 µg/m³. লাল রেখা 100 চিহ্নিত করে.",
+  pm_g: "সবুজ ≤24", pm_y: "হলুদ 25–35", pm_r: "লাল >35", temp: "তাপমাত্রা", hum: "আর্দ্রতা", light_sensor: "আলো সেন্সর",
+  tip_title: "ক্লাস যা করতে পারে", tip_wait: "ক্লাসের বাতাস পড়া হচ্ছে…", tip_note: "বাতাস বদলালে সহকারী এই কার্ড আপডেট করে.", tip_updated: "পরামর্শ আপডেট হয়েছে",
+  gnss_wait: "অবস্থানের অপেক্ষা", gnss_fix: "GNSS {pos} · স্যাটেলাইট {sats}", gnss_nofix: "GNSS স্যাটেলাইট {sats} · অবস্থান নেই", gnss_sats: "স্যাটেলাইট {sats}", gnss_locked: "অবস্থান পাওয়া গেছে · {sats} স্যাটেলাইট", gnss_sky: "অ্যান্টেনা এখনও আকাশ দেখছে না, তাই অবস্থান নেই.",
+  duty_title: "ডিউটি সহকারী", look_now: "এখনই দেখুন", looking: "দেখা হচ্ছে…", duty_wait: "এই ক্লাস দেখা হচ্ছে.", verdict_none: "এখনও মূল্যায়ন হয়নি",
+  duty_blurb: "সহকারী CO2, TVOC, ফরমালডিহাইড, PM2.5 ও আলো পড়ে, এবং বলে শিক্ষার্থীরা থাকতে পারবে কি না.",
+  duty_when: "এই সার্ভার খোলা থাকলে দেখা চলতে থাকে.", duty_schedule: "কোনো মান সীমা পেরোলে নোট লেখে. না বদলালে প্রায় ৪ ঘণ্টা পর আবার দেখে.",
+  chat_title: "সহকারীকে জিজ্ঞাসা", chat_chip: "চ্যাট", chat_hello: "শিক্ষক ও শিক্ষার্থী জিজ্ঞাসা করতে পারেন ক্লাস চলতে পারে কি না, আগে কী করবেন, বা সিদ্ধান্ত কেন বদলাল.",
+  chat_ph: "যেমন: ক্লাস কি চলতে পারে?", send: "পাঠান", offline_link: "সংযোগ নেই", no_alarm: "কিছুই সীমার উপরে নেই", alarms: "সতর্কতা",
+  alarm_tvoc: "TVOC {v} µg/m³, 600-এর উপরে", alarm_hcho: "ফরমালডিহাইড {v} µg/m³, 100-এর উপরে", alarm_co2: "CO2 {v} ppm, 1000-এর উপরে", alarm_pm: "PM2.5 {v} µg/m³, 35-এর উপরে",
+  need_key: "API চাবি dashboard/secrets.ps1-এ যোগ করুন.", offline_device: "ক্লাসের যন্ত্র সাড়া দিচ্ছে না. আবার চেষ্টা করব.", thinking: "ক্লাস পড়া হচ্ছে. নোট একটু পরে আসবে.",
+  saw_now: "এইমাত্র দেখা: ", saw_last: "শেষ পরিবর্তন: ", stable: "কোনো সীমা পার হয়নি. এটা নির্ধারিত পরীক্ষা.", forced: "এটা সেই পরীক্ষা যা আপনি এইমাত্র চেয়েছেন.", boot: "ডিউটি শুরু হয়েছে. এটা বর্তমান নোট.", duty_error: "এই নোট সেভ হয়নি. আবার চেষ্টা করব.", watching: "দেখা চলবে. বাতাস বদলালে নতুন নোট আসবে.",
+  band_ok: "ভালো", band_mid: "সাবধান", band_bad: "অনুপযুক্ত", band_wait: "কোনো রিডিং নেই", change: "{metric} {from} থেকে {to}",
+  last_feedback: "শেষ নোট {time}", last_check: " · দেখা হয়েছে {time}", last_update: "আপডেট {time}",
+  duty_fail: "সহকারী এখন পাওয়া যাচ্ছে না.", chat_looking: "ক্লাস পড়া হচ্ছে…", chat_retry: "উত্তর নেই. আবার চেষ্টা করুন.", chat_down: "সহকারীর কাছে পৌঁছানো যায়নি. পাতাটি খুলুন http://127.0.0.1:8765/ .",
+  chip_on: "ডিউটিতে", chip_look: "দেখছে", chip_off: "অফলাইন", chip_key: "চাবি নেই", verdict_ok: "উপযুক্ত", verdict_mid: "চলবে", verdict_bad: "পরামর্শ নয়"
+}),
+ur: cover({
+  nav_dashboard: "ڈیش بورڈ", nav_air: "ہوا", nav_particles: "ذرات", nav_light: "روشنی", nav_gnss: "GNSS", nav_device: "آلات", nav_duty: "ڈیوٹی", nav_alerts: "انتباہ", lang_more: "مزید",
+  title_summary: "کلاس کا خلاصہ", dev_mode: "ڈیو موڈ", search: "تلاش", actions: "اقدامات", add_dashboard: "ڈیش بورڈ شامل کریں",
+  now: "اب", live: "لائیو", current: "موجودہ", previous: "پچھلا نمونہ", now_sample: "اب", prev_sample: "پچھلا", total: "کل",
+  co2_g: "سبز ≤700", co2_y: "پیلا 701–1000", co2_r: "سرخ >1000", tvoc_g: "سبز ≤420", tvoc_y: "پیلا 421–600", tvoc_r: "سرخ >600",
+  hcho_g: "سبز ≤70", hcho_y: "پیلا 71–100", hcho_r: "سرخ >100", hcho_name: "فارملڈیہائیڈ", hcho_chart: "فارملڈیہائیڈ",
+  hcho_note: "سبز ≤70، پیلا 71–100، سرخ >100 µg/m³۔ سرخ لکیر 100 پر ہے۔",
+  pm_g: "سبز ≤24", pm_y: "پیلا 25–35", pm_r: "سرخ >35", temp: "درجہ حرارت", hum: "نمی", light_sensor: "روشنی سینسر",
+  tip_title: "کلاس یہ کر سکتی ہے", tip_wait: "کلاس کی ہوا پڑھی جا رہی ہے…", tip_note: "ہوا بدلنے پر معاون یہ کارڈ اپ ڈیٹ کرتا ہے۔", tip_updated: "مشورہ اپ ڈیٹ ہوا",
+  gnss_wait: "مقام کا انتظار", gnss_fix: "GNSS {pos} · سیٹلائٹ {sats}", gnss_nofix: "GNSS سیٹلائٹ {sats} · مقام نہیں", gnss_sats: "سیٹلائٹ {sats}", gnss_locked: "مقام ملا · {sats} سیٹلائٹ", gnss_sky: "اینٹینا ابھی آسمان نہیں دیکھ رہا، اس لیے مقام نہیں۔",
+  duty_title: "ڈیوٹی معاون", look_now: "ابھی دیکھیں", looking: "دیکھ رہا ہے…", duty_wait: "اس کلاس پر نظر ہے۔", verdict_none: "ابھی جائزہ نہیں",
+  duty_blurb: "معاون CO2، TVOC، فارملڈیہائیڈ، PM2.5 اور روشنی پڑھتا ہے، اور بتاتا ہے کہ طلبہ رہ سکتے ہیں یا نہیں۔",
+  duty_when: "جب تک یہ سرور کھلا ہے، دیکھتا رہتا ہے۔", duty_schedule: "کوئی قدر حد پار کرے تو نوٹ لکھتا ہے۔ تبدیلی نہ ہو تو تقریباً ہر 4 گھنٹے بعد دوبارہ دیکھتا ہے۔",
+  chat_title: "معاون سے پوچھیں", chat_chip: "چیٹ", chat_hello: "اساتذہ اور طلبہ پوچھ سکتے ہیں کہ کلاس جاری رہ سکتی ہے یا نہیں، پہلے کیا کریں، یا نتیجہ کیوں بدلا۔",
+  chat_ph: "مثال: کیا کلاس جاری رہ سکتی ہے؟", send: "بھیجیں", offline_link: "منقطع", no_alarm: "کچھ حد سے اوپر نہیں", alarms: "انتباہ",
+  alarm_tvoc: "TVOC {v} µg/m³، 600 سے اوپر", alarm_hcho: "فارملڈیہائیڈ {v} µg/m³، 100 سے اوپر", alarm_co2: "CO2 {v} ppm، 1000 سے اوپر", alarm_pm: "PM2.5 {v} µg/m³، 35 سے اوپر",
+  need_key: "API کلید dashboard/secrets.ps1 میں ڈالیں۔", offline_device: "کلاس کا آلہ جواب نہیں دے رہا۔ دوبارہ کوشش کروں گا۔", thinking: "کلاس پڑھی جا رہی ہے۔ نوٹ ابھی آئے گا۔",
+  saw_now: "ابھی دیکھا: ", saw_last: "آخری تبدیلی: ", stable: "کوئی حد نہیں ٹوٹی۔ یہ مقررہ جانچ ہے۔", forced: "یہ وہی جانچ ہے جو آپ نے ابھی مانگی۔", boot: "ڈیوٹی شروع ہوئی۔ یہ موجودہ نوٹ ہے۔", duty_error: "یہ نوٹ محفوظ نہیں ہوا۔ دوبارہ کوشش کروں گا۔", watching: "دیکھتا رہوں گا۔ ہوا بدلے تو نیا نوٹ آئے گا۔",
+  band_ok: "ٹھیک", band_mid: "احتیاط", band_bad: "نامناسب", band_wait: "کوئی ریڈنگ نہیں", change: "{metric} {from} سے {to}",
+  last_feedback: "آخری نوٹ {time}", last_check: " · دیکھا گیا {time}", last_update: "اپ ڈیٹ {time}",
+  duty_fail: "معاون اب دستیاب نہیں۔", chat_looking: "کلاس پڑھی جا رہی ہے…", chat_retry: "جواب نہیں ملا۔ دوبارہ کوشش کریں۔", chat_down: "معاون تک نہیں پہنچا۔ صفحہ http://127.0.0.1:8765/ پر کھولیں۔",
+  chip_on: "ڈیوٹی پر", chip_look: "دیکھ رہا ہے", chip_off: "آف لائن", chip_key: "کلید نہیں", verdict_ok: "موزوں", verdict_mid: "قابل قبول", verdict_bad: "مشورہ نہیں"
+}),
+ta: cover({
+  nav_dashboard: "பலகை", nav_air: "காற்று", nav_particles: "துகள்கள்", nav_light: "ஒளி", nav_gnss: "GNSS", nav_device: "சாதனங்கள்", nav_duty: "கடமை", nav_alerts: "எச்சரிக்கை", lang_more: "மேலும்",
+  title_summary: "வகுப்பு சுருக்கம்", dev_mode: "டெவ் முறை", search: "தேடு", actions: "செயல்கள்", add_dashboard: "பலகை சேர்",
+  now: "இப்போது", live: "நேரலை", current: "தற்போதைய", previous: "முந்தைய மாதிரி", now_sample: "இப்போது", prev_sample: "முந்தைய", total: "மொத்தம்",
+  co2_g: "பச்சை ≤700", co2_y: "மஞ்சள் 701–1000", co2_r: "சிவப்பு >1000", tvoc_g: "பச்சை ≤420", tvoc_y: "மஞ்சள் 421–600", tvoc_r: "சிவப்பு >600",
+  hcho_g: "பச்சை ≤70", hcho_y: "மஞ்சள் 71–100", hcho_r: "சிவப்பு >100", hcho_name: "ஃபார்மால்டிஹைடு", hcho_chart: "ஃபார்மால்டிஹைடு",
+  hcho_note: "பச்சை ≤70, மஞ்சள் 71–100, சிவப்பு >100 µg/m³. சிவப்பு கோடு 100ஐ குறிக்கிறது.",
+  pm_g: "பச்சை ≤24", pm_y: "மஞ்சள் 25–35", pm_r: "சிவப்பு >35", temp: "வெப்பநிலை", hum: "ஈரப்பதம்", light_sensor: "ஒளி உணரி",
+  tip_title: "வகுப்பு செய்யக்கூடியது", tip_wait: "வகுப்பின் காற்று படிக்கப்படுகிறது…", tip_note: "காற்று மாறினால் உதவியாளர் இந்த அட்டையை புதுப்பிக்கிறார்.", tip_updated: "குறிப்பு புதுப்பிக்கப்பட்டது",
+  gnss_wait: "இடம் காத்திருக்கிறது", gnss_fix: "GNSS {pos} · செயற்கைக்கோள் {sats}", gnss_nofix: "GNSS செயற்கைக்கோள் {sats} · இடம் இல்லை", gnss_sats: "செயற்கைக்கோள்கள் {sats}", gnss_locked: "இடம் கிடைத்தது · {sats} செயற்கைக்கோள்", gnss_sky: "ஆண்டெனா இன்னும் வானத்தைப் பார்க்கவில்லை, அதனால் இடம் இல்லை.",
+  duty_title: "கடமை உதவியாளர்", look_now: "இப்போது பார்", looking: "பார்க்கிறது…", duty_wait: "இந்த வகுப்பை கவனிக்கிறது.", verdict_none: "இன்னும் மதிப்பீடு இல்லை",
+  duty_blurb: "உதவியாளர் CO2, TVOC, ஃபார்மால்டிஹைடு, PM2.5 மற்றும் ஒளியைப் படித்து, மாணவர்கள் இருக்கலாமா என்று சொல்கிறார்.",
+  duty_when: "இந்த சேவையகம் திறந்திருக்கும் வரை தொடர்கிறது.", duty_schedule: "ஒரு மதிப்பு வரம்பைக் கடந்தால் குறிப்பு எழுதுகிறது. மாற்றம் இல்லையென்றால் சுமார் 4 மணி நேரத்திற்கு ஒருமுறை மீண்டும் பார்க்கிறது.",
+  chat_title: "உதவியாளரிடம் கேளுங்கள்", chat_chip: "அரட்டை", chat_hello: "ஆசிரியர்களும் மாணவர்களும் வகுப்பு தொடரலாமா, முதலில் என்ன செய்ய வேண்டும், அல்லது முடிவு ஏன் மாறியது என்று கேட்கலாம்.",
+  chat_ph: "எடுத்துக்காட்டு: வகுப்பு தொடரலாமா?", send: "அனுப்பு", offline_link: "இணைப்பு இல்லை", no_alarm: "எதுவும் வரம்புக்கு மேல் இல்லை", alarms: "எச்சரிக்கை",
+  alarm_tvoc: "TVOC {v} µg/m³, 600க்கு மேல்", alarm_hcho: "ஃபார்மால்டிஹைடு {v} µg/m³, 100க்கு மேல்", alarm_co2: "CO2 {v} ppm, 1000க்கு மேல்", alarm_pm: "PM2.5 {v} µg/m³, 35க்கு மேல்",
+  need_key: "API திறவுகோலை dashboard/secrets.ps1 இல் சேர்க்கவும்.", offline_device: "வகுப்பு சாதனம் பதிலளிக்கவில்லை. மீண்டும் முயல்கிறேன்.", thinking: "வகுப்பு படிக்கப்படுகிறது. குறிப்பு சற்று நேரத்தில் வரும்.",
+  saw_now: "இப்போது பார்த்தது: ", saw_last: "கடைசி மாற்றம்: ", stable: "எந்த வரம்பும் தாண்டப்படவில்லை. இது திட்டமிட்ட சோதனை.", forced: "நீங்கள் இப்போது கேட்ட சோதனை இது.", boot: "கடமை தொடங்கியது. இது தற்போதைய குறிப்பு.", duty_error: "இந்த குறிப்பு சேமிக்கப்படவில்லை. மீண்டும் முயல்கிறேன்.", watching: "தொடர்ந்து பார்க்கிறேன். காற்று மாறினால் புதிய குறிப்பு வரும்.",
+  band_ok: "நன்று", band_mid: "கவனம்", band_bad: "பொருத்தமில்லை", band_wait: "அளவீடு இல்லை", change: "{metric} {from} இலிருந்து {to}",
+  last_feedback: "கடைசி குறிப்பு {time}", last_check: " · பார்க்கப்பட்டது {time}", last_update: "புதுப்பிப்பு {time}",
+  duty_fail: "உதவியாளர் இப்போது இல்லை.", chat_looking: "வகுப்பு படிக்கப்படுகிறது…", chat_retry: "பதில் இல்லை. மீண்டும் முயலவும்.", chat_down: "உதவியாளரை அடைய முடியவில்லை. பக்கத்தை http://127.0.0.1:8765/ இல் திறக்கவும்.",
+  chip_on: "கடமையில்", chip_look: "பார்க்கிறது", chip_off: "இணைப்பு இல்லை", chip_key: "திறவுகோல் இல்லை", verdict_ok: "பொருத்தம்", verdict_mid: "ஏற்கலாம்", verdict_bad: "பரிந்துரை இல்லை"
+}),
+ja: cover({
+  nav_dashboard: "ダッシュボード", nav_air: "空気", nav_particles: "粒子", nav_light: "光", nav_gnss: "GNSS", nav_device: "機器", nav_duty: "当番", nav_alerts: "警報", lang_more: "その他",
+  title_summary: "教室の概要", dev_mode: "開発モード", search: "検索", actions: "操作", add_dashboard: "ダッシュボードを追加",
+  now: "今", live: "ライブ", current: "現在", previous: "前のサンプル", now_sample: "今", prev_sample: "前", total: "合計",
+  co2_g: "緑 ≤700", co2_y: "黄 701–1000", co2_r: "赤 >1000", tvoc_g: "緑 ≤420", tvoc_y: "黄 421–600", tvoc_r: "赤 >600",
+  hcho_g: "緑 ≤70", hcho_y: "黄 71–100", hcho_r: "赤 >100", hcho_name: "ホルムアルデヒド", hcho_chart: "ホルムアルデヒド",
+  hcho_note: "緑 ≤70、黄 71–100、赤 >100 µg/m³。赤い線は 100 です。",
+  pm_g: "緑 ≤24", pm_y: "黄 25–35", pm_r: "赤 >35", temp: "温度", hum: "湿度", light_sensor: "光センサー",
+  tip_title: "クラスができること", tip_wait: "教室の空気を見ています…", tip_note: "空気が変わると、アシスタントがこのカードを更新します。", tip_updated: "提案を更新しました",
+  gnss_wait: "位置を待っています", gnss_fix: "GNSS {pos} · 衛星 {sats}", gnss_nofix: "GNSS 衛星 {sats} · 位置なし", gnss_sats: "衛星 {sats}", gnss_locked: "位置あり · 衛星 {sats}", gnss_sky: "アンテナがまだ空を見ていないため、位置はありません。",
+  duty_title: "当番アシスタント", look_now: "今すぐ見る", looking: "確認中…", duty_wait: "この教室を見ています。", verdict_none: "まだ評価なし",
+  duty_blurb: "アシスタントは CO2、TVOC、ホルムアルデヒド、PM2.5、光を読み、生徒が残ってよいか伝えます。",
+  duty_when: "このサーバーが開いている間、見続けます。", duty_schedule: "値が境界を越えるとメモを書きます。変わらなければ約4時間ごとに見直します。",
+  chat_title: "アシスタントに聞く", chat_chip: "チャット", chat_hello: "先生と生徒は、授業を続けられるか、まず何をするか、結論が変わった理由を聞けます。",
+  chat_ph: "例：授業を続けられますか？", send: "送信", offline_link: "未接続", no_alarm: "基準を超えたものはありません", alarms: "警報",
+  alarm_tvoc: "TVOC {v} µg/m³、600 を超過", alarm_hcho: "ホルムアルデヒド {v} µg/m³、100 を超過", alarm_co2: "CO2 {v} ppm、1000 を超過", alarm_pm: "PM2.5 {v} µg/m³、35 を超過",
+  need_key: "API キーを dashboard/secrets.ps1 に入れてください。", offline_device: "教室の装置に届きません。再試行します。", thinking: "教室を読んでいます。メモはすぐに出ます。",
+  saw_now: "いま見た値：", saw_last: "直前の変化：", stable: "境界を越えた値はありません。これは予定の確認です。", forced: "いま依頼した確認です。", boot: "当番を開始しました。これが現在のメモです。", duty_error: "このメモは保存できませんでした。再試行します。", watching: "見続けます。空気が変わると新しいメモが出ます。",
+  band_ok: "良好", band_mid: "注意", band_bad: "不適", band_wait: "測定なし", change: "{metric} が {from} から {to}",
+  last_feedback: "最新メモ {time}", last_check: " · 確認 {time}", last_update: "更新 {time}",
+  duty_fail: "アシスタントは今使えません。", chat_looking: "教室を読んでいます…", chat_retry: "応答がありません。もう一度試してください。", chat_down: "アシスタントに届きません。http://127.0.0.1:8765/ で開いてください。",
+  chip_on: "当番中", chip_look: "確認中", chip_off: "未接続", chip_key: "キーなし", verdict_ok: "適している", verdict_mid: "まだよい", verdict_bad: "勧めない"
+}),
+ko: cover({
+  nav_dashboard: "대시보드", nav_air: "공기", nav_particles: "입자", nav_light: "빛", nav_gnss: "GNSS", nav_device: "장치", nav_duty: "당번", nav_alerts: "알림", lang_more: "더 보기",
+  title_summary: "교실 요약", dev_mode: "개발 모드", search: "검색", actions: "작업", add_dashboard: "대시보드 추가",
+  now: "지금", live: "실시간", current: "현재", previous: "이전 샘플", now_sample: "지금", prev_sample: "이전", total: "합계",
+  co2_g: "초록 ≤700", co2_y: "노랑 701–1000", co2_r: "빨강 >1000", tvoc_g: "초록 ≤420", tvoc_y: "노랑 421–600", tvoc_r: "빨강 >600",
+  hcho_g: "초록 ≤70", hcho_y: "노랑 71–100", hcho_r: "빨강 >100", hcho_name: "폼알데하이드", hcho_chart: "폼알데하이드",
+  hcho_note: "초록 ≤70, 노랑 71–100, 빨강 >100 µg/m³. 빨간 선은 100입니다.",
+  pm_g: "초록 ≤24", pm_y: "노랑 25–35", pm_r: "빨강 >35", temp: "온도", hum: "습도", light_sensor: "빛 센서",
+  tip_title: "학급이 할 수 있는 일", tip_wait: "교실 공기를 읽는 중…", tip_note: "공기가 바뀌면 도우미가 이 카드를 갱신합니다.", tip_updated: "제안이 갱신됨",
+  gnss_wait: "위치를 기다리는 중", gnss_fix: "GNSS {pos} · 위성 {sats}", gnss_nofix: "GNSS 위성 {sats} · 위치 없음", gnss_sats: "위성 {sats}", gnss_locked: "위치 확인 · 위성 {sats}", gnss_sky: "안테나가 아직 하늘을 보지 못해 위치가 없습니다.",
+  duty_title: "당번 도우미", look_now: "지금 보기", looking: "확인 중…", duty_wait: "이 교실을 보고 있습니다.", verdict_none: "아직 평가 없음",
+  duty_blurb: "도우미는 CO2, TVOC, 폼알데하이드, PM2.5, 빛을 읽고 학생들이 있어도 되는지 말합니다.",
+  duty_when: "이 서버가 열려 있는 동안 계속 봅니다.", duty_schedule: "값이 경계를 넘으면 메모를 씁니다. 변하지 않으면 약 4시간마다 다시 봅니다.",
+  chat_title: "도우미에게 묻기", chat_chip: "대화", chat_hello: "선생님과 학생은 수업을 이어가도 되는지, 먼저 무엇을 할지, 결론이 왜 바뀌었는지 물을 수 있습니다.",
+  chat_ph: "예: 수업을 이어가도 되나요?", send: "보내기", offline_link: "연결 안 됨", no_alarm: "기준을 넘은 항목 없음", alarms: "알림",
+  alarm_tvoc: "TVOC {v} µg/m³, 600 초과", alarm_hcho: "폼알데하이드 {v} µg/m³, 100 초과", alarm_co2: "CO2 {v} ppm, 1000 초과", alarm_pm: "PM2.5 {v} µg/m³, 35 초과",
+  need_key: "API 키를 dashboard/secrets.ps1에 넣으세요.", offline_device: "교실 장치에 닿지 않습니다. 다시 시도합니다.", thinking: "교실을 읽는 중입니다. 메모가 곧 나옵니다.",
+  saw_now: "방금 본 값: ", saw_last: "마지막 변화: ", stable: "경계를 넘은 값이 없습니다. 예정된 확인입니다.", forced: "방금 요청한 확인입니다.", boot: "당번이 시작되었습니다. 현재 메모입니다.", duty_error: "이 메모는 저장되지 않았습니다. 다시 시도합니다.", watching: "계속 봅니다. 공기가 바뀌면 새 메모가 나옵니다.",
+  band_ok: "좋음", band_mid: "주의", band_bad: "부적합", band_wait: "측정 없음", change: "{metric}이(가) {from}에서 {to}(으)로",
+  last_feedback: "최근 메모 {time}", last_check: " · 확인 {time}", last_update: "갱신 {time}",
+  duty_fail: "도우미를 지금 쓸 수 없습니다.", chat_looking: "교실을 읽는 중…", chat_retry: "응답이 없습니다. 다시 시도하세요.", chat_down: "도우미에 닿지 않습니다. http://127.0.0.1:8765/ 에서 여세요.",
+  chip_on: "당번 중", chip_look: "확인 중", chip_off: "오프라인", chip_key: "키 없음", verdict_ok: "적합", verdict_mid: "괜찮음", verdict_bad: "권하지 않음"
+}),
+vi: cover({
+  nav_dashboard: "Bảng", nav_air: "Không khí", nav_particles: "Hạt", nav_light: "Ánh sáng", nav_gnss: "GNSS", nav_device: "Thiết bị", nav_duty: "Trực", nav_alerts: "Cảnh báo", lang_more: "Thêm",
+  title_summary: "Tóm tắt lớp", dev_mode: "Chế độ dev", search: "Tìm", actions: "Thao tác", add_dashboard: "Thêm bảng",
+  now: "Bây giờ", live: "Trực tiếp", current: "Hiện tại", previous: "Mẫu trước", now_sample: "Bây giờ", prev_sample: "Trước", total: "Tổng",
+  co2_g: "Xanh ≤700", co2_y: "Vàng 701–1000", co2_r: "Đỏ >1000", tvoc_g: "Xanh ≤420", tvoc_y: "Vàng 421–600", tvoc_r: "Đỏ >600",
+  hcho_g: "Xanh ≤70", hcho_y: "Vàng 71–100", hcho_r: "Đỏ >100", hcho_name: "Formaldehyde", hcho_chart: "Formaldehyde",
+  hcho_note: "Xanh ≤70, vàng 71–100, đỏ >100 µg/m³. Vạch đỏ đánh dấu 100.",
+  pm_g: "Xanh ≤24", pm_y: "Vàng 25–35", pm_r: "Đỏ >35", temp: "Nhiệt độ", hum: "Độ ẩm", light_sensor: "Cảm biến ánh sáng",
+  tip_title: "Việc lớp có thể làm", tip_wait: "Đang đọc không khí lớp…", tip_note: "Trợ lý cập nhật thẻ này khi không khí đổi.", tip_updated: "Đã cập nhật gợi ý",
+  gnss_wait: "Đang chờ vị trí", gnss_fix: "GNSS {pos} · vệ tinh {sats}", gnss_nofix: "GNSS vệ tinh {sats} · chưa có vị trí", gnss_sats: "Vệ tinh {sats}", gnss_locked: "Đã có vị trí · {sats} vệ tinh", gnss_sky: "Ăng-ten chưa thấy bầu trời nên chưa có vị trí.",
+  duty_title: "Trợ lý trực", look_now: "Xem ngay", looking: "Đang xem…", duty_wait: "Đang theo dõi lớp này.", verdict_none: "Chưa đánh giá",
+  duty_blurb: "Trợ lý đọc CO2, TVOC, formaldehyde, PM2.5 và ánh sáng, rồi nói học sinh có thể ở lại không.",
+  duty_when: "Tiếp tục khi máy chủ này còn mở.", duty_schedule: "Viết ghi chú khi một giá trị vượt ngưỡng. Nếu không đổi, xem lại khoảng mỗi 4 giờ.",
+  chat_title: "Hỏi trợ lý", chat_chip: "Trò chuyện", chat_hello: "Giáo viên và học sinh có thể hỏi tiết học có tiếp tục được không, nên làm gì trước, hoặc vì sao kết luận đổi.",
+  chat_ph: "Ví dụ: tiết học có thể tiếp tục không?", send: "Gửi", offline_link: "Mất kết nối", no_alarm: "Không có mục vượt ngưỡng", alarms: "Cảnh báo",
+  alarm_tvoc: "TVOC {v} µg/m³, trên 600", alarm_hcho: "Formaldehyde {v} µg/m³, trên 100", alarm_co2: "CO2 {v} ppm, trên 1000", alarm_pm: "PM2.5 {v} µg/m³, trên 35",
+  need_key: "Thêm khóa API trong dashboard/secrets.ps1.", offline_device: "Không tới được thiết bị lớp. Sẽ thử lại.", thinking: "Đang đọc lớp. Ghi chú sẽ hiện ngay.",
+  saw_now: "Vừa thấy: ", saw_last: "Thay đổi gần nhất: ", stable: "Không có giá trị nào vượt ngưỡng. Đây là lần xem theo lịch.", forced: "Đây là lần xem bạn vừa yêu cầu.", boot: "Ca trực đã bắt đầu. Đây là ghi chú hiện tại.", duty_error: "Ghi chú này chưa lưu được. Sẽ thử lại.", watching: "Vẫn đang theo dõi. Có ghi chú mới khi không khí đổi.",
+  band_ok: "tốt", band_mid: "cẩn thận", band_bad: "không phù hợp", band_wait: "chưa có số", change: "{metric} từ {from} sang {to}",
+  last_feedback: "Ghi chú gần nhất {time}", last_check: " · Đã xem {time}", last_update: "Cập nhật {time}",
+  duty_fail: "Trợ lý hiện không dùng được.", chat_looking: "Đang đọc lớp…", chat_retry: "Không có trả lời. Thử lại.", chat_down: "Không tới được trợ lý. Mở trang tại http://127.0.0.1:8765/ .",
+  chip_on: "Đang trực", chip_look: "Đang xem", chip_off: "Mất kết nối", chip_key: "Chưa có khóa", verdict_ok: "Phù hợp", verdict_mid: "Tạm được", verdict_bad: "Không nên"
+}),
+th: cover({
+  nav_dashboard: "แดชบอร์ด", nav_air: "อากาศ", nav_particles: "อนุภาค", nav_light: "แสง", nav_gnss: "GNSS", nav_device: "อุปกรณ์", nav_duty: "เวร", nav_alerts: "แจ้งเตือน", lang_more: "เพิ่มเติม",
+  title_summary: "สรุปห้องเรียน", dev_mode: "โหมดนักพัฒนา", search: "ค้นหา", actions: "การทำงาน", add_dashboard: "เพิ่มแดชบอร์ด",
+  now: "ตอนนี้", live: "สด", current: "ปัจจุบัน", previous: "ตัวอย่างก่อนหน้า", now_sample: "ตอนนี้", prev_sample: "ก่อนหน้า", total: "รวม",
+  co2_g: "เขียว ≤700", co2_y: "เหลือง 701–1000", co2_r: "แดง >1000", tvoc_g: "เขียว ≤420", tvoc_y: "เหลือง 421–600", tvoc_r: "แดง >600",
+  hcho_g: "เขียว ≤70", hcho_y: "เหลือง 71–100", hcho_r: "แดง >100", hcho_name: "ฟอร์มาลดีไฮด์", hcho_chart: "ฟอร์มาลดีไฮด์",
+  hcho_note: "เขียว ≤70 เหลือง 71–100 แดง >100 µg/m³ เส้นแดงอยู่ที่ 100",
+  pm_g: "เขียว ≤24", pm_y: "เหลือง 25–35", pm_r: "แดง >35", temp: "อุณหภูมิ", hum: "ความชื้น", light_sensor: "เซนเซอร์แสง",
+  tip_title: "สิ่งที่ห้องเรียนทำได้", tip_wait: "กำลังอ่านอากาศในห้อง…", tip_note: "ผู้ช่วยอัปเดตการ์ดนี้เมื่ออากาศเปลี่ยน", tip_updated: "อัปเดตคำแนะนำแล้ว",
+  gnss_wait: "รอตำแหน่ง", gnss_fix: "GNSS {pos} · ดาวเทียม {sats}", gnss_nofix: "GNSS ดาวเทียม {sats} · ไม่มีตำแหน่ง", gnss_sats: "ดาวเทียม {sats}", gnss_locked: "ได้ตำแหน่งแล้ว · {sats} ดวง", gnss_sky: "เสาอากาศยังไม่เห็นท้องฟ้า จึงไม่มีตำแหน่ง",
+  duty_title: "ผู้ช่วยเวร", look_now: "ดูตอนนี้", looking: "กำลังดู…", duty_wait: "กำลังเฝ้าห้องนี้", verdict_none: "ยังไม่ประเมิน",
+  duty_blurb: "ผู้ช่วยอ่าน CO2, TVOC, ฟอร์มาลดีไฮด์, PM2.5 และแสง แล้วบอกว่านักเรียนอยู่ต่อได้หรือไม่",
+  duty_when: "เฝ้าต่อเมื่อเซิร์ฟเวอร์นี้ยังเปิดอยู่", duty_schedule: "เขียนบันทึกเมื่อค่าข้ามเส้น ถ้าไม่เปลี่ยนจะดูอีกครั้งประมาณทุก 4 ชั่วโมง",
+  chat_title: "ถามผู้ช่วย", chat_chip: "แชท", chat_hello: "ครูและนักเรียนถามได้ว่าเรียนต่อได้ไหม ควรทำอะไรก่อน หรือทำไมข้อสรุปถึงเปลี่ยน",
+  chat_ph: "เช่น เรียนต่อได้ไหม", send: "ส่ง", offline_link: "ไม่ได้เชื่อมต่อ", no_alarm: "ไม่มีค่าเกินเกณฑ์", alarms: "แจ้งเตือน",
+  alarm_tvoc: "TVOC {v} µg/m³ สูงกว่า 600", alarm_hcho: "ฟอร์มาลดีไฮด์ {v} µg/m³ สูงกว่า 100", alarm_co2: "CO2 {v} ppm สูงกว่า 1000", alarm_pm: "PM2.5 {v} µg/m³ สูงกว่า 35",
+  need_key: "ใส่คีย์ API ใน dashboard/secrets.ps1", offline_device: "ติดต่ออุปกรณ์ในห้องไม่ได้ จะลองใหม่", thinking: "กำลังอ่านห้อง บันทึกจะขึ้นในอีกสักครู่",
+  saw_now: "เพิ่งเห็น: ", saw_last: "การเปลี่ยนล่าสุด: ", stable: "ไม่มีค่าข้ามเส้น นี่คือการตรวจตามกำหนด", forced: "นี่คือการตรวจที่คุณเพิ่งขอ", boot: "เริ่มเวรแล้ว นี่คือบันทึกปัจจุบัน", duty_error: "บันทึกนี้ยังไม่ถูกบันทึก จะลองใหม่", watching: "ยังเฝ้าอยู่ จะมีบันทึกใหม่เมื่ออากาศเปลี่ยน",
+  band_ok: "ดี", band_mid: "ระวัง", band_bad: "ไม่เหมาะ", band_wait: "ยังไม่วัด", change: "{metric} จาก {from} เป็น {to}",
+  last_feedback: "บันทึกล่าสุด {time}", last_check: " · ตรวจเมื่อ {time}", last_update: "อัปเดต {time}",
+  duty_fail: "ผู้ช่วยใช้ไม่ได้ในตอนนี้", chat_looking: "กำลังอ่านห้อง…", chat_retry: "ไม่มีคำตอบ ลองอีกครั้ง", chat_down: "ติดต่อผู้ช่วยไม่ได้ เปิดหน้านี้ที่ http://127.0.0.1:8765/",
+  chip_on: "กำลังเวร", chip_look: "กำลังดู", chip_off: "ออฟไลน์", chip_key: "ไม่มีคีย์", verdict_ok: "เหมาะ", verdict_mid: "พอใช้", verdict_bad: "ไม่แนะนำ"
+}),
+id: cover({
+  nav_dashboard: "Dasbor", nav_air: "Udara", nav_particles: "Partikel", nav_light: "Cahaya", nav_gnss: "GNSS", nav_device: "Perangkat", nav_duty: "Jaga", nav_alerts: "Peringatan", lang_more: "Lainnya",
+  title_summary: "Ringkasan kelas", dev_mode: "Mode dev", search: "Cari", actions: "Tindakan", add_dashboard: "Tambah dasbor",
+  now: "Sekarang", live: "Langsung", current: "Saat ini", previous: "Sampel sebelumnya", now_sample: "Sekarang", prev_sample: "Sebelumnya", total: "Total",
+  co2_g: "Hijau ≤700", co2_y: "Kuning 701–1000", co2_r: "Merah >1000", tvoc_g: "Hijau ≤420", tvoc_y: "Kuning 421–600", tvoc_r: "Merah >600",
+  hcho_g: "Hijau ≤70", hcho_y: "Kuning 71–100", hcho_r: "Merah >100", hcho_name: "Formaldehida", hcho_chart: "Formaldehida",
+  hcho_note: "Hijau ≤70, kuning 71–100, merah >100 µg/m³. Garis merah menandai 100.",
+  pm_g: "Hijau ≤24", pm_y: "Kuning 25–35", pm_r: "Merah >35", temp: "Suhu", hum: "Kelembapan", light_sensor: "Sensor cahaya",
+  tip_title: "Yang bisa dilakukan kelas", tip_wait: "Membaca udara kelas…", tip_note: "Asisten memperbarui kartu ini saat udara berubah.", tip_updated: "Saran diperbarui",
+  gnss_wait: "Menunggu lokasi", gnss_fix: "GNSS {pos} · satelit {sats}", gnss_nofix: "GNSS satelit {sats} · belum ada lokasi", gnss_sats: "Satelit {sats}", gnss_locked: "Lokasi ada · {sats} satelit", gnss_sky: "Antena belum melihat langit, jadi belum ada posisi.",
+  duty_title: "Asisten jaga", look_now: "Lihat sekarang", looking: "Memeriksa…", duty_wait: "Memantau kelas ini.", verdict_none: "Belum dinilai",
+  duty_blurb: "Asisten membaca CO2, TVOC, formaldehida, PM2.5, dan cahaya, lalu mengatakan apakah siswa boleh tetap di kelas.",
+  duty_when: "Terus berjalan selama server ini terbuka.", duty_schedule: "Menulis catatan saat nilai melewati batas. Jika tidak berubah, melihat lagi kira-kira setiap 4 jam.",
+  chat_title: "Tanya asisten", chat_chip: "Obrolan", chat_hello: "Guru dan siswa bisa bertanya apakah pelajaran boleh lanjut, apa yang dilakukan dulu, atau mengapa kesimpulan berubah.",
+  chat_ph: "Contoh: apakah pelajaran boleh lanjut?", send: "Kirim", offline_link: "Tidak terhubung", no_alarm: "Tidak ada yang melewati batas", alarms: "Peringatan",
+  alarm_tvoc: "TVOC {v} µg/m³, di atas 600", alarm_hcho: "Formaldehida {v} µg/m³, di atas 100", alarm_co2: "CO2 {v} ppm, di atas 1000", alarm_pm: "PM2.5 {v} µg/m³, di atas 35",
+  need_key: "Tambahkan kunci API di dashboard/secrets.ps1.", offline_device: "Perangkat kelas tidak menjawab. Saya akan coba lagi.", thinking: "Membaca kelas. Catatan akan muncul sebentar lagi.",
+  saw_now: "Baru saja terlihat: ", saw_last: "Perubahan terakhir: ", stable: "Tidak ada nilai yang melewati batas. Ini pemeriksaan terjadwal.", forced: "Ini pemeriksaan yang baru saja Anda minta.", boot: "Jaga dimulai. Ini catatan saat ini.", duty_error: "Catatan itu belum tersimpan. Saya akan coba lagi.", watching: "Saya tetap memantau. Catatan baru muncul jika udara berubah.",
+  band_ok: "baik", band_mid: "hati-hati", band_bad: "tidak cocok", band_wait: "belum ada bacaan", change: "{metric} dari {from} ke {to}",
+  last_feedback: "Catatan terakhir {time}", last_check: " · Diperiksa {time}", last_update: "Diperbarui {time}",
+  duty_fail: "Asisten tidak tersedia sekarang.", chat_looking: "Membaca kelas…", chat_retry: "Tidak ada jawaban. Coba lagi.", chat_down: "Asisten tidak terjangkau. Buka halaman di http://127.0.0.1:8765/ .",
+  chip_on: "Sedang jaga", chip_look: "Memeriksa", chip_off: "Offline", chip_key: "Tanpa kunci", verdict_ok: "Cocok", verdict_mid: "Masih baik", verdict_bad: "Tidak disarankan"
+}),
+ms: cover({
+  nav_dashboard: "Papan", nav_air: "Udara", nav_particles: "Zarah", nav_light: "Cahaya", nav_gnss: "GNSS", nav_device: "Peranti", nav_duty: "Tugas", nav_alerts: "Amaran", lang_more: "Lagi",
+  title_summary: "Ringkasan kelas", dev_mode: "Mod dev", search: "Cari", actions: "Tindakan", add_dashboard: "Tambah papan",
+  now: "Sekarang", live: "Langsung", current: "Semasa", previous: "Sampel sebelum", now_sample: "Sekarang", prev_sample: "Sebelum", total: "Jumlah",
+  co2_g: "Hijau ≤700", co2_y: "Kuning 701–1000", co2_r: "Merah >1000", tvoc_g: "Hijau ≤420", tvoc_y: "Kuning 421–600", tvoc_r: "Merah >600",
+  hcho_g: "Hijau ≤70", hcho_y: "Kuning 71–100", hcho_r: "Merah >100", hcho_name: "Formaldehid", hcho_chart: "Formaldehid",
+  hcho_note: "Hijau ≤70, kuning 71–100, merah >100 µg/m³. Garis merah menanda 100.",
+  pm_g: "Hijau ≤24", pm_y: "Kuning 25–35", pm_r: "Merah >35", temp: "Suhu", hum: "Kelembapan", light_sensor: "Penderia cahaya",
+  tip_title: "Perkara yang kelas boleh buat", tip_wait: "Membaca udara kelas…", tip_note: "Pembantu mengemas kini kad ini apabila udara berubah.", tip_updated: "Cadangan dikemas kini",
+  gnss_wait: "Menunggu lokasi", gnss_fix: "GNSS {pos} · satelit {sats}", gnss_nofix: "GNSS satelit {sats} · tiada lokasi", gnss_sats: "Satelit {sats}", gnss_locked: "Lokasi ada · {sats} satelit", gnss_sky: "Antena belum melihat langit, jadi tiada kedudukan.",
+  duty_title: "Pembantu tugas", look_now: "Lihat sekarang", looking: "Memeriksa…", duty_wait: "Memantau kelas ini.", verdict_none: "Belum dinilai",
+  duty_blurb: "Pembantu membaca CO2, TVOC, formaldehid, PM2.5 dan cahaya, lalu memberitahu sama ada murid boleh kekal.",
+  duty_when: "Terus berjalan selagi pelayan ini terbuka.", duty_schedule: "Menulis nota apabila nilai melepasi had. Jika tiada perubahan, melihat semula lebih kurang setiap 4 jam.",
+  chat_title: "Tanya pembantu", chat_chip: "Sembang", chat_hello: "Guru dan murid boleh bertanya sama ada kelas boleh diteruskan, apa yang perlu dibuat dahulu, atau mengapa kesimpulan berubah.",
+  chat_ph: "Contoh: bolehkah kelas diteruskan?", send: "Hantar", offline_link: "Tidak bersambung", no_alarm: "Tiada yang melebihi had", alarms: "Amaran",
+  alarm_tvoc: "TVOC {v} µg/m³, melebihi 600", alarm_hcho: "Formaldehid {v} µg/m³, melebihi 100", alarm_co2: "CO2 {v} ppm, melebihi 1000", alarm_pm: "PM2.5 {v} µg/m³, melebihi 35",
+  need_key: "Tambah kunci API dalam dashboard/secrets.ps1.", offline_device: "Peranti kelas tidak membalas. Saya akan cuba lagi.", thinking: "Membaca kelas. Nota akan muncul sebentar lagi.",
+  saw_now: "Baru dilihat: ", saw_last: "Perubahan terakhir: ", stable: "Tiada nilai melepasi had. Ini semakan berjadual.", forced: "Ini semakan yang anda baru minta.", boot: "Tugas bermula. Ini nota semasa.", duty_error: "Nota itu tidak disimpan. Saya akan cuba lagi.", watching: "Saya terus memantau. Nota baharu muncul jika udara berubah.",
+  band_ok: "baik", band_mid: "awas", band_bad: "tidak sesuai", band_wait: "tiada bacaan", change: "{metric} daripada {from} kepada {to}",
+  last_feedback: "Nota terakhir {time}", last_check: " · Disemak {time}", last_update: "Dikemas kini {time}",
+  duty_fail: "Pembantu tidak tersedia sekarang.", chat_looking: "Membaca kelas…", chat_retry: "Tiada jawapan. Cuba lagi.", chat_down: "Pembantu tidak dapat dihubungi. Buka halaman di http://127.0.0.1:8765/ .",
+  chip_on: "Bertugas", chip_look: "Memeriksa", chip_off: "Luar talian", chip_key: "Tiada kunci", verdict_ok: "Sesuai", verdict_mid: "Boleh diterima", verdict_bad: "Tidak disyorkan"
+}),
+fil: cover({
+  nav_dashboard: "Dashboard", nav_air: "Hangin", nav_particles: "Partikulo", nav_light: "Liwanag", nav_gnss: "GNSS", nav_device: "Mga device", nav_duty: "Duty", nav_alerts: "Alerto", lang_more: "Higit pa",
+  title_summary: "Buod ng klase", dev_mode: "Dev mode", search: "Hanapin", actions: "Mga aksyon", add_dashboard: "Magdagdag ng dashboard",
+  now: "Ngayon", live: "Live", current: "Kasalukuyan", previous: "Nakaraang sample", now_sample: "Ngayon", prev_sample: "Nakaraan", total: "Kabuuan",
+  co2_g: "Berde ≤700", co2_y: "Dilaw 701–1000", co2_r: "Pula >1000", tvoc_g: "Berde ≤420", tvoc_y: "Dilaw 421–600", tvoc_r: "Pula >600",
+  hcho_g: "Berde ≤70", hcho_y: "Dilaw 71–100", hcho_r: "Pula >100", hcho_name: "Formaldehyde", hcho_chart: "Formaldehyde",
+  hcho_note: "Berde ≤70, dilaw 71–100, pula >100 µg/m³. Ang pulang linya ay nasa 100.",
+  pm_g: "Berde ≤24", pm_y: "Dilaw 25–35", pm_r: "Pula >35", temp: "Temperatura", hum: "Halumigmig", light_sensor: "Sensor ng liwanag",
+  tip_title: "Magagawa ng klase", tip_wait: "Binabasa ang hangin ng klase…", tip_note: "Ina-update ng assistant ang card na ito kapag nagbago ang hangin.", tip_updated: "Na-update ang mungkahi",
+  gnss_wait: "Hinihintay ang lokasyon", gnss_fix: "GNSS {pos} · satelayt {sats}", gnss_nofix: "GNSS satelayt {sats} · walang lokasyon", gnss_sats: "Mga satelayt {sats}", gnss_locked: "May lokasyon · {sats} satelayt", gnss_sky: "Hindi pa nakikita ng antenna ang langit, kaya walang posisyon.",
+  duty_title: "Assistant sa duty", look_now: "Tingnan ngayon", looking: "Tinitingnan…", duty_wait: "Binabantayan ang klaseng ito.", verdict_none: "Wala pang pagsusuri",
+  duty_blurb: "Binabasa ng assistant ang CO2, TVOC, formaldehyde, PM2.5, at liwanag, at sinasabi kung maaaring manatili ang mga estudyante.",
+  duty_when: "Tuloy habang bukas ang server na ito.", duty_schedule: "Sumusulat ng tala kapag lumampas ang halaga sa hangganan. Kung walang pagbabago, titingin ulit mga bawat 4 na oras.",
+  chat_title: "Tanungin ang assistant", chat_chip: "Chat", chat_hello: "Maaaring itanong ng guro at estudyante kung puwedeng magpatuloy ang klase, ano ang unang gagawin, o bakit nagbago ang konklusyon.",
+  chat_ph: "Halimbawa: puwede bang magpatuloy ang klase?", send: "Ipadala", offline_link: "Hindi konektado", no_alarm: "Walang lumampas sa hangganan", alarms: "Alerto",
+  alarm_tvoc: "TVOC {v} µg/m³, lampas sa 600", alarm_hcho: "Formaldehyde {v} µg/m³, lampas sa 100", alarm_co2: "CO2 {v} ppm, lampas sa 1000", alarm_pm: "PM2.5 {v} µg/m³, lampas sa 35",
+  need_key: "Ilagay ang API key sa dashboard/secrets.ps1.", offline_device: "Hindi sumasagot ang device ng klase. Susubukan ko ulit.", thinking: "Binabasa ang klase. Darating ang tala sa ilang sandali.",
+  saw_now: "Kakakita lang: ", saw_last: "Huling pagbabago: ", stable: "Walang halagang lumampas. Ito ang nakatakdang tingin.", forced: "Ito ang tingin na kakatanong mo lang.", boot: "Nagsimula na ang duty. Ito ang kasalukuyang tala.", duty_error: "Hindi na-save ang talang iyon. Susubukan ko ulit.", watching: "Patuloy akong nanonood. May bagong tala kapag nagbago ang hangin.",
+  band_ok: "maayos", band_mid: "ingat", band_bad: "hindi angkop", band_wait: "walang basahin", change: "{metric} mula {from} patungong {to}",
+  last_feedback: "Huling tala {time}", last_check: " · Tiningnan {time}", last_update: "Na-update {time}",
+  duty_fail: "Hindi available ang assistant ngayon.", chat_looking: "Binabasa ang klase…", chat_retry: "Walang sagot. Subukan ulit.", chat_down: "Hindi maabot ang assistant. Buksan ang pahina sa http://127.0.0.1:8765/ .",
+  chip_on: "Naka-duty", chip_look: "Tinitingnan", chip_off: "Offline", chip_key: "Walang key", verdict_ok: "Angkop", verdict_mid: "Katanggap-tanggap", verdict_bad: "Hindi inirerekomenda"
+}),
+sw: cover({
+  nav_dashboard: "Dashibodi", nav_air: "Hewa", nav_particles: "Chembe", nav_light: "Mwanga", nav_gnss: "GNSS", nav_device: "Vifaa", nav_duty: "Zamu", nav_alerts: "Tahadhari", lang_more: "Zaidi",
+  title_summary: "Muhtasari wa darasa", dev_mode: "Hali ya dev", search: "Tafuta", actions: "Vitendo", add_dashboard: "Ongeza dashibodi",
+  now: "Sasa", live: "Moja kwa moja", current: "Ya sasa", previous: "Sampuli iliyopita", now_sample: "Sasa", prev_sample: "Iliyopita", total: "Jumla",
+  co2_g: "Kijani ≤700", co2_y: "Manjano 701–1000", co2_r: "Nyekundu >1000", tvoc_g: "Kijani ≤420", tvoc_y: "Manjano 421–600", tvoc_r: "Nyekundu >600",
+  hcho_g: "Kijani ≤70", hcho_y: "Manjano 71–100", hcho_r: "Nyekundu >100", hcho_name: "Formaldehyde", hcho_chart: "Formaldehyde",
+  hcho_note: "Kijani ≤70, manjano 71–100, nyekundu >100 µg/m³. Mstari mwekundu unaonyesha 100.",
+  pm_g: "Kijani ≤24", pm_y: "Manjano 25–35", pm_r: "Nyekundu >35", temp: "Joto", hum: "Unyevu", light_sensor: "Kihisio cha mwanga",
+  tip_title: "Kitu darasa linaweza kufanya", tip_wait: "Nasoma hewa ya darasa…", tip_note: "Msaidizi husasisha kadi hii hewa ikibadilika.", tip_updated: "Pendekezo limesasishwa",
+  gnss_wait: "Nasubiri mahali", gnss_fix: "GNSS {pos} · setilaiti {sats}", gnss_nofix: "GNSS setilaiti {sats} · hakuna mahali", gnss_sats: "Setilaiti {sats}", gnss_locked: "Mahali papo · setilaiti {sats}", gnss_sky: "Antena bado haioni anga, kwa hiyo hakuna mahali.",
+  duty_title: "Msaidizi wa zamu", look_now: "Angalia sasa", looking: "Naangalia…", duty_wait: "Ninafuatilia darasa hili.", verdict_none: "Bado halijatathminiwa",
+  duty_blurb: "Msaidizi husoma CO2, TVOC, formaldehyde, PM2.5 na mwanga, kisha husema kama wanafunzi wanaweza kubaki.",
+  duty_when: "Huendelea mradi seva hii iko wazi.", duty_schedule: "Huandika dokezo thamani inapovuka kikomo. Ikiwa hakuna mabadiliko, huangalia tena takriban kila saa 4.",
+  chat_title: "Uliza msaidizi", chat_chip: "Mazungumzo", chat_hello: "Walimu na wanafunzi wanaweza kuuliza kama somo linaweza kuendelea, nini kifanyike kwanza, au kwa nini hitimisho lilibadilika.",
+  chat_ph: "Kwa mfano: je, somo linaweza kuendelea?", send: "Tuma", offline_link: "Haijaunganishwa", no_alarm: "Hakuna kilichopita kikomo", alarms: "Tahadhari",
+  alarm_tvoc: "TVOC {v} µg/m³, juu ya 600", alarm_hcho: "Formaldehyde {v} µg/m³, juu ya 100", alarm_co2: "CO2 {v} ppm, juu ya 1000", alarm_pm: "PM2.5 {v} µg/m³, juu ya 35",
+  need_key: "Weka ufunguo wa API katika dashboard/secrets.ps1.", offline_device: "Kifaa cha darasa hakijibu. Nitajaribu tena.", thinking: "Nasoma darasa. Dokezo linakuja sasa hivi.",
+  saw_now: "Nimeona sasa hivi: ", saw_last: "Mabadiliko ya mwisho: ", stable: "Hakuna thamani iliyovuka kikomo. Hii ni ukaguzi uliopangwa.", forced: "Huu ndio ukaguzi uliouomba sasa hivi.", boot: "Zamu imeanza. Hili ndilo dokezo la sasa.", duty_error: "Dokezo hilo halikuhifadhiwa. Nitajaribu tena.", watching: "Ninaendelea kuangalia. Dokezo jipya linakuja hewa ikibadilika.",
+  band_ok: "nzuri", band_mid: "tahadhari", band_bad: "haifai", band_wait: "hakuna kipimo", change: "{metric} kutoka {from} hadi {to}",
+  last_feedback: "Dokezo la mwisho {time}", last_check: " · Imeangaliwa {time}", last_update: "Imesasishwa {time}",
+  duty_fail: "Msaidizi hapatikani sasa.", chat_looking: "Nasoma darasa…", chat_retry: "Hakuna jibu. Jaribu tena.", chat_down: "Siwezi kufikia msaidizi. Fungua ukurasa kwenye http://127.0.0.1:8765/ .",
+  chip_on: "Kazini", chip_look: "Anaangalia", chip_off: "Nje ya mtandao", chip_key: "Hakuna ufunguo", verdict_ok: "Inafaa", verdict_mid: "Inakubalika", verdict_bad: "Haishauriwi"
+})
+});
+function tr(key, vars) {
+  const pack = I18N[lang] || I18N.en;
+  let text = pack[key] || I18N.en[key] || key;
+  if (vars) Object.keys(vars).forEach((name) => { text = text.split("{" + name + "}").join(String(vars[name])); });
+  return text;
+}
+function dateLocale() {
+  const row = LANG_META.find((item) => item[0] === lang);
+  return row ? row[2] : "en-US";
+}
+function applyI18n() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = RTL_LANG[lang] ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = tr(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => { el.placeholder = tr(el.dataset.i18nPlaceholder); });
+  document.querySelectorAll("[data-i18n-aria]").forEach((el) => { el.setAttribute("aria-label", tr(el.dataset.i18nAria)); });
+  if (typeof showView === "function") showView(document.body.dataset.page || "dashboard");
+  if (!lastLive) document.getElementById("alertChip").textContent = tr("alarms") + " 0";
+  if (!lastDuty) {
+    document.getElementById("aiChip").textContent = tr("chip_on");
+    document.getElementById("tipChip").textContent = tr("chip_on");
+  }
+  if (lastLive) render(lastLive, true);
+  if (lastDuty) paintDuty(lastDuty);
+}
+
+function num(v) {
+  if (v === null || v === undefined || Number.isNaN(Number(v))) return "--";
+  return Number(v).toLocaleString("en-US");
+}
+function pt(cx, cy, r, deg) {
+  const rad = deg * Math.PI / 180;
+  return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+}
+function arc(cx, cy, r, a0, a1) {
+  const [x0, y0] = pt(cx, cy, r, a0);
+  const [x1, y1] = pt(cx, cy, r, a1);
+  const large = a1 - a0 > 180 ? 1 : 0;
+  return `M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+}
+function drawGauge(co2) {
+  const max = 1500;
+  const start = 135;
+  const sweep = 270;
+  const frac = Math.max(0, Math.min(1, co2 / max));
+  const gEnd = start + sweep * (700 / max);
+  const yEnd = start + sweep * (1000 / max);
+  const end = start + sweep;
+  const svg = document.getElementById("gauge");
+  const ang = start + sweep * frac;
+  const [nx, ny] = pt(110, 104, 46, ang);
+  svg.innerHTML = `
+    <path d="${arc(110, 104, 74, start, gEnd)}" stroke="#3dcc84" stroke-width="16" fill="none" stroke-linecap="butt"/>
+    <path d="${arc(110, 104, 74, gEnd, yEnd)}" stroke="#f2c14d" stroke-width="16" fill="none"/>
+    <path d="${arc(110, 104, 74, yEnd, end)}" stroke="#ef5b62" stroke-width="16" fill="none" stroke-linecap="butt"/>
+    <line x1="110" y1="104" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#243044" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="110" cy="104" r="6" fill="#243044"/>
+  `;
+}
+function drawSeries(canvas, vals, color, floor, limit) {
+  if (!canvas || !canvas.clientWidth) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth;
+  const h = canvas.classList.contains("tall") ? 240 : 180;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (vals.length < 2) return;
+  const max = Math.max(floor, ...vals);
+  const l = 42, r = 12, t = 16, b = 22;
+  const iw = w - l - r, ih = h - t - b;
+  const x = i => l + (i / (vals.length - 1)) * iw;
+  const y = v => t + (1 - v / max) * ih;
+  ctx.strokeStyle = "#e6eaf2";
+  ctx.fillStyle = "#98a2b3";
+  ctx.font = "11px Inter, sans-serif";
+  ctx.lineWidth = 1;
+  for (let g = 0; g <= 4; g++) {
+    const gy = t + (ih / 4) * g;
+    ctx.beginPath();
+    ctx.moveTo(l, gy);
+    ctx.lineTo(w - r, gy);
+    ctx.stroke();
+    ctx.fillText(Math.round(max - (max / 4) * g).toString(), 2, gy + 4);
+  }
+  if (limit && limit < max) {
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = "#ef5b62";
+    ctx.beginPath();
+    ctx.moveTo(l, y(limit));
+    ctx.lineTo(w - r, y(limit));
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.beginPath();
+  vals.forEach((v, i) => i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)));
+  ctx.lineTo(x(vals.length - 1), y(0));
+  ctx.lineTo(x(0), y(0));
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(0, t, 0, h);
+  grad.addColorStop(0, color + "73");
+  grad.addColorStop(1, color + "0d");
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.beginPath();
+  vals.forEach((v, i) => i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)));
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  const last = vals[vals.length - 1];
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x(vals.length - 1), y(last), 3.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#475067";
+  ctx.fillText(String(last), Math.max(l, x(vals.length - 1) - 18), y(last) - 8);
+}
+function drawCharts() {
+  drawSeries(document.getElementById("trend"), samples.map(p => p.co2), "#f0718a", 1000);
+  drawSeries(document.getElementById("hchoTrend"), samples.map(p => p.hcho), "#ef5d78", 120, 100);
+  drawSeries(document.getElementById("lightTrend"), samples.map(p => p.light), "#f39a3e", 100);
+}
+function drawRing(a, b, c) {
+  const ring = document.getElementById("ring");
+  const total = a + b + c;
+  if (!total) {
+    ring.style.background = "#e8ebf2";
+    return;
+  }
+  const p1 = a / total;
+  const p2 = (a + b) / total;
+  ring.style.background = `conic-gradient(#5b7cfa 0 ${p1}turn, #3dbe8a ${p1}turn ${p2}turn, #f0718a ${p2}turn 1turn)`;
+}
+function setBand(id, value, warn, limit, valid) {
+  const el = document.getElementById(id);
+  el.classList.remove("ok", "mid", "bad");
+  if (!valid) return;
+  el.classList.add(value > limit ? "bad" : value > warn ? "mid" : "ok");
+}
+function render(d, reuse) {
+  const co2 = d.air ? d.co2 : 0;
+  document.getElementById("co2").textContent = d.air ? num(d.co2) : "--";
+  document.getElementById("co2Now").textContent = d.air ? num(d.co2) : "--";
+  document.getElementById("tvoc").textContent = d.air ? num(d.tvoc) : "--";
+  document.getElementById("hcho").textContent = d.air ? num(d.hcho) : "--";
+  document.getElementById("lightVal").textContent = num(d.light);
+  document.getElementById("tempVal").textContent = d.dht ? num(d.temp) : "--";
+  document.getElementById("humVal").textContent = d.dht ? num(d.hum) : "--";
+  document.getElementById("pm25").textContent = d.pmok ? num(d.pm25) : "--";
+  setBand("co2", d.co2, 700, 1000, d.air);
+  setBand("tvoc", d.tvoc, 420, 600, d.air);
+  setBand("hcho", d.hcho, 70, 100, d.air);
+  setBand("pm25", d.pm25, 24, 35, d.pmok);
+  document.getElementById("pm1").textContent = d.pmok ? num(d.pm1) : "--";
+  document.getElementById("pm10").textContent = d.pmok ? num(d.pm10) : "--";
+  const pm1 = d.pmok ? d.pm1 : 0;
+  const pm25 = d.pmok ? d.pm25 : 0;
+  const pm10 = d.pmok ? d.pm10 : 0;
+  document.getElementById("pmSum").textContent = d.pmok ? num(pm1 + pm25 + pm10) : "--";
+  document.getElementById("l1").textContent = d.pmok ? num(pm1) : "--";
+  document.getElementById("l2").textContent = d.pmok ? num(pm25) : "--";
+  document.getElementById("l3").textContent = d.pmok ? num(pm10) : "--";
+  drawRing(pm1, pm25, pm10);
+  if (d.air) drawGauge(d.co2);
+  const lamp = d.lamp || "YELLOW";
+  document.getElementById("lampText").textContent = lamp;
+  const dot = document.getElementById("lampDot");
+  dot.className = "dot " + (lamp === "RED" ? "red" : lamp === "YELLOW" ? "yellow" : "");
+  let alarms = 0;
+  if (d.air && d.tvoc > 600) alarms++;
+  if (d.air && d.hcho > 100) alarms++;
+  if (d.air && d.co2 > 1000) alarms++;
+  if (d.pmok && d.pm25 > 35) alarms++;
+  const alerts = document.getElementById("alerts");
+  alerts.textContent = tr("alarms") + " " + alarms;
+  alerts.style.color = alarms ? "#ef5b62" : "";
+  const gnss = document.getElementById("gnss");
+  gnss.textContent = d.fix ? tr("gnss_fix", { pos: d.lat.toFixed(4) + ", " + d.lng.toFixed(4), sats: d.sats }) : tr("gnss_nofix", { sats: d.sats });
+  document.getElementById("gnssBig").textContent = d.fix ? `${d.lat.toFixed(5)}, ${d.lng.toFixed(5)}` : tr("gnss_sats", { sats: d.sats });
+  document.getElementById("gnssDetail").textContent = d.fix ? tr("gnss_locked", { sats: d.sats }) : tr("gnss_sky");
+  document.getElementById("devSsid").textContent = d.ssid || "--";
+  document.getElementById("devDetail").textContent = `${d.ip || "--"} · RSSI ${d.rssi} dBm`;
+  const alarmItems = [];
+  if (d.air && d.tvoc > 600) alarmItems.push(tr("alarm_tvoc", { v: d.tvoc }));
+  if (d.air && d.hcho > 100) alarmItems.push(tr("alarm_hcho", { v: d.hcho }));
+  if (d.air && d.co2 > 1000) alarmItems.push(tr("alarm_co2", { v: d.co2 }));
+  if (d.pmok && d.pm25 > 35) alarmItems.push(tr("alarm_pm", { v: d.pm25 }));
+  document.getElementById("alertList").innerHTML = alarmItems.length
+    ? alarmItems.map((line) => `<li>${line}</li>`).join("")
+    : `<li>${tr("no_alarm")}</li>`;
+  document.getElementById("alertChip").textContent = tr("alarms") + " " + alarms;
+  if (!reuse) {
+    samples.push({ co2: d.air ? d.co2 : 0, hcho: d.air ? d.hcho : 0, light: d.light || 0 });
+    if (samples.length > 30) samples.shift();
+  }
+  const prev = samples.length > 1 ? samples[samples.length - 2] : null;
+  document.getElementById("co2Prev").textContent = prev ? num(prev.co2) : "--";
+  const delta = document.getElementById("co2Delta");
+  if (!prev || !d.air) delta.textContent = "";
+  else {
+    const diff = d.co2 - prev.co2;
+    delta.textContent = (diff > 0 ? "  +" : "  ") + diff;
+    delta.className = diff > 0 ? "down" : "up";
+  }
+  document.getElementById("hchoNow").textContent = d.air ? num(d.hcho) : "--";
+  document.getElementById("hchoPrev").textContent = prev ? num(prev.hcho) : "--";
+  const hDelta = document.getElementById("hchoDelta");
+  if (!prev || !d.air) hDelta.textContent = "";
+  else {
+    const diff = d.hcho - prev.hcho;
+    hDelta.textContent = (diff > 0 ? "  +" : "  ") + diff;
+    hDelta.className = diff > 0 ? "down" : "up";
+  }
+  drawCharts();
+  document.getElementById("raw").textContent = JSON.stringify(d, null, 2);
+  document.getElementById("link").textContent = `${d.ssid} · ${d.ip}`;
+  document.getElementById("link").className = "link";
+}
+let misses = 0;
+let pollBusy = false;
+async function poll() {
+  if (pollBusy) return;
+  pollBusy = true;
+  const ip = ipInput.value.trim();
+  const urls = [`/api/live?ip=${encodeURIComponent(ip)}`, `http://${ip}/`];
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 4000);
+  try {
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { cache: "no-store", signal: ctrl.signal });
+        if (!res.ok) continue;
+        const data = await res.json();
+        if (data.light === undefined) continue;
+        localStorage.setItem("airsence-ip", ip);
+        misses = 0;
+        lastLive = data;
+        render(data);
+        return;
+      } catch (e) {}
+    }
+    misses++;
+    if (misses < 3) return;
+    document.getElementById("link").textContent = tr("offline_link");
+    document.getElementById("link").className = "link bad";
+  } finally {
+    clearTimeout(timer);
+    pollBusy = false;
+  }
+}
+document.getElementById("search").addEventListener("input", applyFilter);
+document.getElementById("devBtn").addEventListener("click", () => document.body.classList.toggle("dev"));
+document.getElementById("refresh").addEventListener("click", poll);
+document.getElementById("ip").addEventListener("change", poll);
+const pageIds = ["dashboard", "air", "particles", "light", "gnss", "device", "alerts", "ai"];
+function pageCopy(page) {
+  const map = {
+    dashboard: ["nav_dashboard", "title_summary"],
+    air: ["nav_air", "nav_air"],
+    particles: ["nav_particles", "nav_particles"],
+    light: ["nav_light", "nav_light"],
+    gnss: ["nav_gnss", "nav_gnss"],
+    device: ["nav_device", "nav_device"],
+    alerts: ["nav_alerts", "nav_alerts"],
+    ai: ["duty_title", "duty_title"]
+  };
+  const pair = map[page] || map.dashboard;
+  return [tr(pair[0]), tr(pair[1])];
+}
+function applyFilter() {
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const page = document.body.dataset.page || "dashboard";
+  document.querySelectorAll("#grid .card").forEach(card => {
+    const pages = (card.dataset.pages || "dashboard").split(" ");
+    const onPage = pages.includes(page);
+    const match = !q || card.dataset.name.includes(q);
+    card.classList.toggle("off", !onPage);
+    card.classList.toggle("filtered", onPage && !match);
+  });
+}
+function showView(page) {
+  if (!pageIds.includes(page)) page = "dashboard";
+  document.body.dataset.page = page;
+  document.querySelectorAll("nav a").forEach(a => {
+    a.classList.toggle("active", a.dataset.view === page);
+  });
+  const [crumb, title] = pageCopy(page);
+  document.getElementById("crumb").textContent = crumb;
+  document.getElementById("pageTitle").textContent = title;
+  window.history.replaceState(null, "", "#" + page);
+  applyFilter();
+  requestAnimationFrame(drawCharts);
+}
+document.querySelectorAll("nav a").forEach(a => {
+  a.addEventListener("click", (e) => {
+    e.preventDefault();
+    showView(a.dataset.view || "dashboard");
+  });
+});
+showView((location.hash || "#dashboard").slice(1));
+function verdictLabel(word) {
+  if (word === "適合") return tr("verdict_ok");
+  if (word === "尚可") return tr("verdict_mid");
+  if (word === "不建議") return tr("verdict_bad");
+  return word || "";
+}
+function renderReview(data) {
+  if (!data || !data.verdict) return;
+  const badge = document.getElementById("verdict");
+  badge.textContent = verdictLabel(data.verdict);
+  badge.className = "verdict " + (data.verdict === "適合" ? "ok" : data.verdict === "不建議" ? "bad" : "mid");
+  document.getElementById("aiSummary").textContent = data.summary || "";
+  const advice = Array.isArray(data.advice) ? data.advice : (data.advice ? [data.advice] : []);
+  document.getElementById("aiAdvice").innerHTML = advice.map((item) => `<li>${tipText(item)}</li>`).join("");
+  if (data.at) {
+    const at = new Date(data.at);
+    let line = tr("last_feedback", { time: at.toLocaleString(dateLocale()) });
+    if (data.checkedAt) {
+      const checked = new Date(data.checkedAt);
+      if (!Number.isNaN(checked.getTime())) {
+        line += tr("last_check", { time: checked.toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit" }) });
+      }
+    }
+    document.getElementById("aiWhen").textContent = line;
+  }
+}
+function dutyNoteText(data) {
+  if (!data) return tr("duty_wait");
+  if (data.status === "need_key") return tr("need_key");
+  if (data.status === "offline") return tr("offline_device");
+  if (data.status === "thinking" || data.pending) return tr("thinking");
+  const band = { ok: tr("band_ok"), mid: tr("band_mid"), bad: tr("band_bad"), wait: tr("band_wait") };
+  const metric = { co2: "CO2", tvoc: "TVOC", hcho: (lang === "zh-Hant" || lang === "zh-Hans") ? "甲醛" : "HCHO", pm25: "PM2.5" };
+  const changes = String(data.changes || "");
+  if (changes) {
+    const fresh = data.at && (Date.now() - new Date(data.at).getTime() < 2 * 60 * 1000);
+    const parts = changes.split(",").map((part) => {
+      const match = part.match(/^(\w+):(\w+)>(\w+)$/);
+      if (!match) return "";
+      return tr("change", { metric: metric[match[1]] || match[1], from: band[match[2]] || match[2], to: band[match[3]] || match[3] });
+    }).filter(Boolean);
+    const cjk = lang === "zh-Hant" || lang === "zh-Hans" || lang === "ja";
+    if (parts.length) return (fresh ? tr("saw_now") : tr("saw_last")) + parts.join(cjk ? "，" : ", ") + (cjk ? "。" : ".");
+  }
+  if (data.reason === "refresh") return tr("stable");
+  if (data.reason === "force") return tr("forced");
+  if (data.reason === "boot") return tr("boot");
+  if (data.reason === "error") return tr("duty_error");
+  return tr("watching");
+}
+function paintDuty(data) {
+  if (!data) return;
+  lastDuty = data;
+  renderReview(data);
+  renderTip(data);
+  const note = document.getElementById("dutyNote");
+  if (note) note.textContent = dutyNoteText(data);
+  const chip = document.getElementById("aiChip");
+  const tipChip = document.getElementById("tipChip");
+  const btn = document.getElementById("analyze");
+  if (data.status === "thinking" || data.pending) {
+    chip.textContent = tr("chip_look");
+    tipChip.textContent = tr("chip_look");
+    btn.disabled = true;
+    btn.textContent = tr("looking");
+    return;
+  }
+  const label = data.status === "offline" ? tr("chip_off") : data.status === "need_key" ? tr("chip_key") : tr("chip_on");
+  chip.textContent = label;
+  tipChip.textContent = label;
+  btn.disabled = false;
+  btn.textContent = tr("look_now");
+}
+async function refreshDuty(force) {
+  const chip = document.getElementById("aiChip");
+  const tipChip = document.getElementById("tipChip");
+  const btn = document.getElementById("analyze");
+  try {
+    if (force) {
+      chip.textContent = tr("chip_look");
+      tipChip.textContent = tr("chip_look");
+      btn.disabled = true;
+      btn.textContent = tr("looking");
+      await fetch("/api/duty?ip=" + encodeURIComponent(ipInput.value.trim()) + "&force=1", { method: "POST" });
+    }
+    const res = await fetch("/api/duty", { cache: "no-store" });
+    const data = await res.json();
+    paintDuty(data);
+  } catch (err) {
+    document.getElementById("aiSummary").textContent = tr("duty_fail");
+    btn.disabled = false;
+    btn.textContent = tr("look_now");
+  }
+}
+document.getElementById("analyze").addEventListener("click", () => refreshDuty(true));
+const chatLog = document.getElementById("chatLog");
+const chatHistory = [];
+function addBubble(role, text) {
+  const div = document.createElement("div");
+  div.className = "bubble " + (role === "user" ? "user" : "bot");
+  div.textContent = text;
+  chatLog.appendChild(div);
+  chatLog.scrollTop = chatLog.scrollHeight;
+  return div;
+}
+document.getElementById("chatForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = document.getElementById("chatInput");
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = "";
+  addBubble("user", text);
+  const pending = addBubble("bot", tr("chat_looking"));
+  input.disabled = true;
+  try {
+    const res = await fetch("/api/chat?ip=" + encodeURIComponent(ipInput.value.trim()), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text, samples: samples.slice(-20), history: chatHistory.slice(-8) })
+    });
+    const data = await res.json();
+    if (data.reply) {
+      pending.textContent = data.reply;
+      chatHistory.push({ role: "user", content: text });
+      chatHistory.push({ role: "assistant", content: data.reply });
+    } else if (data.error === "missing_key") {
+      pending.textContent = tr("need_key");
+    } else {
+      pending.textContent = data.error || tr("chat_retry");
+    }
+  } catch (err) {
+    pending.textContent = tr("chat_down");
+  } finally {
+    input.disabled = false;
+    input.focus();
+  }
+});
+function tipText(value) {
+  return String(value).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+function renderTip(data) {
+  const headline = document.getElementById("tipHeadline");
+  const list = document.getElementById("tipActions");
+  const when = document.getElementById("tipWhen");
+  const actions = Array.isArray(data.actions) ? data.actions : (data.actions ? [data.actions] : []);
+  if (!data.headline && !actions.length) return;
+  headline.textContent = data.headline || tr("tip_updated");
+  list.innerHTML = actions.map((item) => `<li>${tipText(item)}</li>`).join("");
+  if (data.at) {
+    const at = new Date(data.at);
+    when.textContent = tr("last_update", { time: at.toLocaleString(dateLocale()) });
+  }
+}
+const WX_ICON = {
+  tc: { 50: "陽光充沛", 51: "間有陽光", 52: "短暫陽光", 53: "間有陽光幾陣驟雨", 54: "短暫陽光有驟雨", 60: "多雲", 61: "密雲", 62: "微雨", 63: "雨", 64: "大雨", 65: "雷暴", 70: "天晴", 71: "天晴", 72: "天晴", 73: "天晴", 74: "天晴", 75: "天晴", 76: "大致多雲", 77: "大致天晴", 80: "大風", 81: "乾燥", 82: "潮濕", 83: "霧", 84: "薄霧", 85: "煙霞", 90: "熱", 91: "暖", 92: "涼", 93: "冷" },
+  sc: { 50: "阳光充沛", 51: "间有阳光", 52: "短暂阳光", 53: "间有阳光几阵骤雨", 54: "短暂阳光有骤雨", 60: "多云", 61: "密云", 62: "微雨", 63: "雨", 64: "大雨", 65: "雷暴", 70: "天晴", 71: "天晴", 72: "天晴", 73: "天晴", 74: "天晴", 75: "天晴", 76: "大致多云", 77: "大致天晴", 80: "大风", 81: "干燥", 82: "潮湿", 83: "雾", 84: "薄雾", 85: "烟霞", 90: "热", 91: "暖", 92: "凉", 93: "冷" },
+  en: { 50: "Sunny", 51: "Sunny Periods", 52: "Sunny Intervals", 53: "Sunny Periods with A Few Showers", 54: "Sunny Intervals with Showers", 60: "Cloudy", 61: "Overcast", 62: "Light Rain", 63: "Rain", 64: "Heavy Rain", 65: "Thunderstorms", 70: "Fine", 71: "Fine", 72: "Fine", 73: "Fine", 74: "Fine", 75: "Fine", 76: "Mainly Cloudy", 77: "Mainly Fine", 80: "Windy", 81: "Dry", 82: "Humid", 83: "Fog", 84: "Mist", 85: "Haze", 90: "Hot", 91: "Warm", 92: "Cool", 93: "Cold" }
+};
+function hkoLang() {
+  if (lang === "zh-Hans") return "sc";
+  if (lang === "zh-Hant") return "tc";
+  return "en";
+}
+const HKO_STATIONS = [
+  { names: ["香港天文台", "Hong Kong Observatory"], lat: 22.301944, lon: 114.174167 },
+  { names: ["京士柏", "King's Park"], lat: 22.311944, lon: 114.172778 },
+  { names: ["黃竹坑", "黄竹坑", "Wong Chuk Hang"], lat: 22.247778, lon: 114.173611 },
+  { names: ["打鼓嶺", "打鼓岭", "Ta Kwu Ling"], lat: 22.528611, lon: 114.156667 },
+  { names: ["流浮山", "Lau Fau Shan"], lat: 22.468889, lon: 113.983611 },
+  { names: ["大埔", "Tai Po"], lat: 22.448333, lon: 114.177222 },
+  { names: ["沙田", "Sha Tin"], lat: 22.4025, lon: 114.21 },
+  { names: ["屯門", "屯门", "Tuen Mun"], lat: 22.385833, lon: 113.964167 },
+  { names: ["將軍澳", "将军澳", "Tseung Kwan O"], lat: 22.315833, lon: 114.255556 },
+  { names: ["西貢", "西贡", "Sai Kung"], lat: 22.375556, lon: 114.274444 },
+  { names: ["長洲", "长洲", "Cheung Chau"], lat: 22.201111, lon: 114.026667 },
+  { names: ["赤鱲角", "Chek Lap Kok"], lat: 22.309444, lon: 113.921944 },
+  { names: ["青衣", "Tsing Yi"], lat: 22.344167, lon: 114.11 },
+  { names: ["石崗", "石岗", "Shek Kong"], lat: 22.436111, lon: 114.084722 },
+  { names: ["荃灣可觀", "荃湾可观", "Tsuen Wan Ho Koon"], lat: 22.432778, lon: 114.120833 },
+  { names: ["荃灣城門谷", "荃湾城门谷", "Tsuen Wan Shing Mun Valley"], lat: 22.375556, lon: 114.126667 },
+  { names: ["香港公園", "香港公园", "Hong Kong Park"], lat: 22.278333, lon: 114.162222 },
+  { names: ["筲箕灣", "筲箕湾", "Shau Kei Wan"], lat: 22.281667, lon: 114.236111 },
+  { names: ["九龍城", "九龙城", "Kowloon City"], lat: 22.335, lon: 114.184722 },
+  { names: ["跑馬地", "跑马地", "Happy Valley"], lat: 22.270556, lon: 114.183611 },
+  { names: ["黃大仙", "黄大仙", "Wong Tai Sin"], lat: 22.339444, lon: 114.205278 },
+  { names: ["赤柱", "Stanley"], lat: 22.214167, lon: 114.218611 },
+  { names: ["觀塘", "观塘", "Kwun Tong"], lat: 22.318611, lon: 114.224722 },
+  { names: ["深水埗", "Sham Shui Po"], lat: 22.335833, lon: 114.136944 },
+  { names: ["啟德跑道公園", "启德跑道公园", "Kai Tak Runway Park"], lat: 22.305, lon: 114.216944 },
+  { names: ["元朗公園", "元朗公园", "Yuen Long Park"], lat: 22.440833, lon: 114.018333 },
+  { names: ["大美督", "Tai Mei Tuk"], lat: 22.475278, lon: 114.2375 }
+];
+const HKO_DISTRICTS = [
+  { names: ["中西區", "中西区", "Central & Western District"], lat: 22.286, lon: 114.154 },
+  { names: ["東區", "东区", "Eastern District"], lat: 22.284, lon: 114.224 },
+  { names: ["葵青", "Kwai Tsing"], lat: 22.363, lon: 114.131 },
+  { names: ["離島區", "离岛区", "Islands District"], lat: 22.262, lon: 113.946 },
+  { names: ["北區", "北区", "North District"], lat: 22.494, lon: 114.138 },
+  { names: ["西貢", "西贡", "Sai Kung"], lat: 22.381, lon: 114.273 },
+  { names: ["沙田", "Sha Tin"], lat: 22.387, lon: 114.195 },
+  { names: ["南區", "南区", "Southern District"], lat: 22.247, lon: 114.16 },
+  { names: ["大埔", "Tai Po"], lat: 22.451, lon: 114.169 },
+  { names: ["荃灣", "荃湾", "Tsuen Wan"], lat: 22.371, lon: 114.115 },
+  { names: ["屯門", "屯门", "Tuen Mun"], lat: 22.391, lon: 113.973 },
+  { names: ["灣仔", "湾仔", "Wan Chai"], lat: 22.277, lon: 114.173 },
+  { names: ["元朗", "Yuen Long"], lat: 22.444, lon: 114.022 },
+  { names: ["油尖旺", "Yau Tsim Mong"], lat: 22.311, lon: 114.17 },
+  { names: ["深水埗", "Sham Shui Po"], lat: 22.33, lon: 114.163 },
+  { names: ["九龍城", "九龙城", "Kowloon City"], lat: 22.328, lon: 114.192 },
+  { names: ["黃大仙", "黄大仙", "Wong Tai Sin"], lat: 22.342, lon: 114.195 },
+  { names: ["觀塘", "观塘", "Kwun Tong"], lat: 22.313, lon: 114.226 }
+];
+const HKO_AREAS = [
+  { id: "hki", tc: "香港島", sc: "香港岛", en: "Hong Kong Island", districts: ["中西區", "灣仔", "東區", "南區"] },
+  { id: "kln", tc: "九龍", sc: "九龙", en: "Kowloon", districts: ["油尖旺", "深水埗", "九龍城", "黃大仙", "觀塘"] },
+  { id: "nt", tc: "新界", sc: "新界", en: "New Territories", districts: ["葵青", "荃灣", "屯門", "元朗", "北區", "大埔", "沙田", "西貢", "離島區"] }
+];
+function areaLabel(area) {
+  if (lang === "zh-Hans") return area.sc;
+  if (lang === "zh-Hant") return area.tc;
+  return area.en;
+}
+function spotLabel(spot) {
+  const tc = spot.names[0];
+  const en = spot.names[spot.names.length - 1];
+  if (lang === "zh-Hant") return tc;
+  if (lang === "zh-Hans") return spot.names.find((name) => name !== tc && name !== en) || tc;
+  return en;
+}
+function chosenArea() {
+  const id = localStorage.getItem("airsence-weather-area") || "here";
+  return HKO_AREAS.find((area) => area.id === id) || null;
+}
+function chosenDistrict() {
+  const area = chosenArea();
+  if (!area) return null;
+  const key = localStorage.getItem("airsence-weather-district") || "";
+  return HKO_DISTRICTS.find((spot) => spot.names[0] === key && area.districts.indexOf(key) >= 0) || null;
+}
+function fillWeatherPicks() {
+  const areaSel = document.getElementById("weatherArea");
+  const distSel = document.getElementById("weatherDistrict");
+  const areaId = localStorage.getItem("airsence-weather-area") || "here";
+  const distKey = localStorage.getItem("airsence-weather-district") || "";
+  areaSel.innerHTML = "";
+  const here = document.createElement("option");
+  here.value = "here";
+  here.textContent = tr("weather_here");
+  areaSel.appendChild(here);
+  HKO_AREAS.forEach((area) => {
+    const opt = document.createElement("option");
+    opt.value = area.id;
+    opt.textContent = areaLabel(area);
+    areaSel.appendChild(opt);
+  });
+  areaSel.value = areaId === "here" || HKO_AREAS.some((area) => area.id === areaId) ? areaId : "here";
+  distSel.innerHTML = "";
+  const area = HKO_AREAS.find((item) => item.id === areaSel.value);
+  if (!area) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = tr("weather_auto");
+    distSel.appendChild(opt);
+    distSel.disabled = true;
+    return;
+  }
+  distSel.disabled = false;
+  area.districts.forEach((key) => {
+    const spot = HKO_DISTRICTS.find((item) => item.names[0] === key);
+    if (!spot) return;
+    const opt = document.createElement("option");
+    opt.value = key;
+    opt.textContent = spotLabel(spot);
+    distSel.appendChild(opt);
+  });
+  if (area.districts.indexOf(distKey) >= 0) distSel.value = distKey;
+  else {
+    distSel.value = area.districts[0];
+    localStorage.setItem("airsence-weather-district", distSel.value);
+  }
+}
+let userPos = null;
+let userPosState = "pending";
+let lastWeather = null;
+let placeLabelText = "";
+function placeLang() {
+  if (lang === "zh-Hans") return "zh-Hans";
+  if (lang === "zh-Hant") return "zh-Hant";
+  return "en";
+}
+function specificPlace(data) {
+  const address = (data && data.address) || {};
+  const quarter = address.quarter || address.neighbourhood || address.village || address.hamlet || "";
+  const road = address.road || address.pedestrian || "";
+  const named = data && data.category && data.category !== "highway" && data.category !== "boundary" ? (data.name || "") : "";
+  const parts = [];
+  (named ? [named, road, quarter] : [quarter, road]).forEach((part) => {
+    if (!part || parts.indexOf(part) >= 0) return;
+    if (/區$| District$/i.test(part)) return;
+    parts.push(part);
+  });
+  return parts.slice(0, 2).join(" · ");
+}
+function loadPlace() {
+  if (!userPos) return;
+  const code = placeLang();
+  fetch("/api/place?lat=" + userPos.lat + "&lon=" + userPos.lon + "&lang=" + code).then((res) => res.ok ? res.json() : Promise.reject()).then((data) => {
+    placeLabelText = specificPlace(data);
+    if (lastWeather) paintWeather(lastWeather);
+  }).catch(() => {});
+}
+function kmBetween(aLat, aLon, bLat, bLon) {
+  const dLat = (bLat - aLat) * Math.PI / 180;
+  const dLon = (bLon - aLon) * Math.PI / 180;
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(aLat * Math.PI / 180) * Math.cos(bLat * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(s)));
+}
+function nearestSpot(list, lat, lon) {
+  let spot = null;
+  let km = Infinity;
+  list.forEach((item) => {
+    const dist = kmBetween(lat, lon, item.lat, item.lon);
+    if (dist < km) { spot = item; km = dist; }
+  });
+  return { spot, km };
+}
+function rowForPlace(rows, spot) {
+  if (!spot) return null;
+  return rows.find((row) => spot.names.some((name) => row.place === name)) || null;
+}
+function hkoRow(block) {
+  const rows = (block && block.data) || [];
+  return rows.find((row) => /天文台|Observatory/i.test(row.place || "")) || rows[0] || null;
+}
+function paintWeather(data) {
+  const code = hkoLang();
+  const tempRows = (data.temperature && data.temperature.data) || [];
+  const rainRows = (data.rainfall && data.rainfall.data) || [];
+  let temp = hkoRow(data.temperature);
+  let rain = rainRows.reduce((best, row) => (Number(row.max) > Number(best.max) ? row : best), rainRows[0] || null);
+  let localRain = false;
+  const manual = chosenDistrict();
+  let manualTitle = "";
+  let locNote = userPosState === "pending" ? tr("weather_loc_wait") : tr("weather_loc_off");
+  if (manual) {
+    const station = nearestSpot(HKO_STATIONS, manual.lat, manual.lon).spot;
+    const localTemp = rowForPlace(tempRows, station);
+    const rainRow = rowForPlace(rainRows, manual);
+    if (localTemp) temp = localTemp;
+    if (rainRow) { rain = rainRow; localRain = true; }
+    manualTitle = areaLabel(chosenArea()) + " · " + spotLabel(manual);
+    locNote = temp && temp.place ? tr("weather_station", { name: temp.place }) : "";
+  } else if (userPos) {
+    const near = nearestSpot(HKO_STATIONS, userPos.lat, userPos.lon);
+    if (near.km > 40) {
+      locNote = tr("weather_loc_far");
+    } else {
+      const localTemp = rowForPlace(tempRows, near.spot);
+      const rainSpot = nearestSpot(HKO_DISTRICTS, userPos.lat, userPos.lon).spot;
+      const rainRow = rowForPlace(rainRows, rainSpot);
+      if (localTemp) temp = localTemp;
+      if (rainRow) { rain = rainRow; localRain = true; }
+      locNote = placeLabelText && temp && temp.place ? tr("weather_station", { name: temp.place }) : "";
+    }
+  }
+  const hum = hkoRow(data.humidity);
+  const uv = (data.uvindex && data.uvindex.data && data.uvindex.data[0]) || null;
+  const icon = Array.isArray(data.icon) ? data.icon[0] : data.icon;
+  const iconEl = document.getElementById("weatherIcon");
+  document.getElementById("weatherTemp").textContent = temp && temp.value != null ? temp.value : "--";
+  const placeEl = document.getElementById("weatherPlace");
+  const headline = manualTitle || placeLabelText || (temp && temp.place) || "--";
+  placeEl.textContent = headline;
+  placeEl.title = headline;
+  document.getElementById("weatherDesc").textContent = (WX_ICON[code] && WX_ICON[code][icon]) || "--";
+  document.getElementById("weatherHum").textContent = hum && hum.value != null ? hum.value + "%" : "--";
+  document.getElementById("weatherRain").textContent = rain ? rain.max + " " + (rain.unit || "mm") : "--";
+  document.getElementById("weatherUv").textContent = uv ? uv.value + (uv.desc ? " " + uv.desc : "") : "--";
+  const at = data.updateTime ? new Date(data.updateTime) : null;
+  document.getElementById("weatherWhen").textContent = at && !Number.isNaN(at.getTime()) ? at.toLocaleString(dateLocale()) : "";
+  document.getElementById("weatherLoc").textContent = locNote;
+  const warn = Array.isArray(data.warningMessage) ? data.warningMessage.filter(Boolean).join(" ") : String(data.warningMessage || "");
+  const warnEl = document.getElementById("weatherWarn");
+  warnEl.hidden = !warn;
+  warnEl.textContent = warn;
+  if (icon) {
+    iconEl.hidden = false;
+    iconEl.alt = (WX_ICON[code] && WX_ICON[code][icon]) || "";
+    iconEl.src = "https://www.hko.gov.hk/images/HKOWxIconOutline/pic" + icon + ".png";
+  } else {
+    iconEl.hidden = true;
+  }
+}
+function loadWeather() {
+  const code = hkoLang();
+  fetch("/api/weather?lang=" + code).then((res) => res.ok ? res.json() : Promise.reject()).then((data) => {
+    if (data && data.temperature) {
+      lastWeather = data;
+      paintWeather(data);
+    } else document.getElementById("weatherDesc").textContent = tr("weather_fail");
+  }).catch(() => {
+    document.getElementById("weatherDesc").textContent = tr("weather_fail");
+  });
+}
+function locateUser() {
+  userPosState = "pending";
+  placeLabelText = "";
+  if (lastWeather) paintWeather(lastWeather);
+  if (!navigator.geolocation) {
+    userPos = null;
+    userPosState = "off";
+    if (lastWeather) paintWeather(lastWeather);
+    return;
+  }
+  navigator.geolocation.getCurrentPosition((pos) => {
+    userPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+    userPosState = "ok";
+    if (lastWeather) paintWeather(lastWeather);
+    loadPlace();
+  }, () => {
+    userPos = null;
+    userPosState = "off";
+    if (lastWeather) paintWeather(lastWeather);
+  }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 5 * 60 * 1000 });
+}
+function setLang(code) {
+  if (!LANG_META.some((item) => item[0] === code)) code = "en";
+  lang = code;
+  localStorage.setItem("airsence-lang", lang);
+  const sel = document.getElementById("lang");
+  if (sel) sel.value = lang;
+  applyI18n();
+  fillWeatherPicks();
+  loadWeather();
+  loadPlace();
+}
+function fillLangSelect() {
+  const sel = document.getElementById("lang");
+  sel.innerHTML = "";
+  LANG_META.forEach(([code, label]) => {
+    const opt = document.createElement("option");
+    opt.value = code;
+    opt.textContent = label;
+    sel.appendChild(opt);
+  });
+  sel.value = lang;
+}
+fillLangSelect();
+document.getElementById("lang").addEventListener("change", () => setLang(document.getElementById("lang").value));
+applyI18n();
+fillWeatherPicks();
+document.getElementById("weatherArea").addEventListener("change", () => {
+  const areaId = document.getElementById("weatherArea").value;
+  localStorage.setItem("airsence-weather-area", areaId);
+  if (areaId === "here") localStorage.removeItem("airsence-weather-district");
+  fillWeatherPicks();
+  if (areaId === "here") locateUser();
+  else if (lastWeather) paintWeather(lastWeather);
+});
+document.getElementById("weatherDistrict").addEventListener("change", () => {
+  localStorage.setItem("airsence-weather-district", document.getElementById("weatherDistrict").value);
+  if (lastWeather) paintWeather(lastWeather);
+});
+document.getElementById("weatherPlace").addEventListener("click", () => {
+  localStorage.setItem("airsence-weather-area", "here");
+  localStorage.removeItem("airsence-weather-district");
+  fillWeatherPicks();
+  locateUser();
+});
+loadWeather();
+if ((localStorage.getItem("airsence-weather-area") || "here") === "here") locateUser();
+setInterval(loadWeather, 10 * 60 * 1000);
+poll();
+timer = setInterval(poll, 2000);
+refreshDuty(false);
+setInterval(() => refreshDuty(false), 5000);
+window.addEventListener("resize", drawCharts);
+</script>
+</body>
+</html>
