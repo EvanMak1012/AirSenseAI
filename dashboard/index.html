@@ -1631,7 +1631,8 @@ async function poll() {
   if (pollBusy) return;
   pollBusy = true;
   const ip = ipInput.value.trim();
-  const urls = [`/api/live?ip=${encodeURIComponent(ip)}`, `http://${ip}/`];
+  const localPage = location.protocol === "http:" && (location.hostname === "127.0.0.1" || location.hostname === "localhost");
+  const urls = localPage ? [`/api/live?ip=${encodeURIComponent(ip)}`, `http://${ip}/`] : [];
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 4000);
   try {
@@ -2013,10 +2014,24 @@ function specificPlace(data) {
 function loadPlace() {
   if (!userPos) return;
   const code = placeLang();
-  fetch("/api/place?lat=" + userPos.lat + "&lon=" + userPos.lon + "&lang=" + code).then((res) => res.ok ? res.json() : Promise.reject()).then((data) => {
-    placeLabelText = specificPlace(data);
-    if (lastWeather) paintWeather(lastWeather);
-  }).catch(() => {});
+  const query = "lat=" + userPos.lat + "&lon=" + userPos.lon + "&lang=" + code;
+  const urls = [
+    "/api/place?" + query,
+    "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&" + query.replace("lang=", "accept-language=")
+  ];
+  (async () => {
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) continue;
+        const data = await res.json();
+        if (!data || !data.address) continue;
+        placeLabelText = specificPlace(data);
+        if (lastWeather) paintWeather(lastWeather);
+        return;
+      } catch (e) {}
+    }
+  })();
 }
 function kmBetween(aLat, aLon, bLat, bLon) {
   const dLat = (bLat - aLat) * Math.PI / 180;
@@ -2102,14 +2117,25 @@ function paintWeather(data) {
 }
 function loadWeather() {
   const code = hkoLang();
-  fetch("/api/weather?lang=" + code).then((res) => res.ok ? res.json() : Promise.reject()).then((data) => {
-    if (data && data.temperature) {
-      lastWeather = data;
-      paintWeather(data);
-    } else document.getElementById("weatherDesc").textContent = tr("weather_fail");
-  }).catch(() => {
+  const urls = [
+    "/api/weather?lang=" + code,
+    "https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread&lang=" + code
+  ];
+  (async () => {
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) continue;
+        const data = await res.json();
+        if (data && data.temperature) {
+          lastWeather = data;
+          paintWeather(data);
+          return;
+        }
+      } catch (e) {}
+    }
     document.getElementById("weatherDesc").textContent = tr("weather_fail");
-  });
+  })();
 }
 function locateUser() {
   userPosState = "pending";
